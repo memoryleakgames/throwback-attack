@@ -5,8 +5,11 @@
   const T = window.TA;
   const { W, H, sound } = T;
 
-  const G = (T.G = 340); // gravity, px/s^2
-  const MAX_SPEED = 800; // at 100 power
+  const G = 340; // gravity for people and falling ground, px/s^2
+  // Throw speed. Raising PACE makes throws fly faster along exactly the same curves.
+  const PACE = 1.2;
+  const AIR = G * PACE * PACE;
+  const MAX_SPEED = 800 * PACE; // at 100 power
   const STEP = 1 / 120;
   const HALF = 21; // fighter half-width
   const TALL = (T.TALL = 118);
@@ -202,8 +205,8 @@
     // Returns null, or what was hit: { type: out | fighter | ground, x, y, f }.
     fly(s, dt) {
       s.age += dt;
-      s.vy += G * dt;
-      if (s.kind === "back" && s.vy > 0) s.vx += s.home * 460 * dt;
+      s.vy += AIR * dt;
+      if (s.kind === "back" && s.vy > 0) s.vx += s.home * 460 * PACE * PACE * dt;
       const n = Math.max(1, Math.ceil((Math.hypot(s.vx, s.vy) * dt) / 3));
       for (let k = 0; k < n; k++) {
         const x = s.x + (s.vx * dt) / n, y = s.y + (s.vy * dt) / n;
@@ -233,6 +236,8 @@
     }
 
     moveShot(s, dt) {
+      (s.trail = s.trail || []).push([s.x, s.rolling ? s.y - 20 : s.y]);
+      if (s.trail.length > 60) s.trail.shift();
       if (s.rolling) return this.roll(s, dt);
       if (s.digging) return this.dig(s, dt);
       s.rot += (s.spin + s.vx * 0.006) * dt;
@@ -347,7 +352,7 @@
       }
       if (s.kind === "burst") {
         sound.snap();
-        for (let i = 0; i < 6; i++) this.child(s, x, y - 12, (i - 2.5) * 62 + rand(-25, 25), rand(-330, -200), s.t.sub);
+        for (let i = 0; i < 6; i++) this.child(s, x, y - 12, ((i - 2.5) * 62 + rand(-25, 25)) * PACE, rand(-330, -200) * PACE, s.t.sub);
       }
       if (s.kind === "again") {
         T.TEXT.meeting.forEach((text, i) => {

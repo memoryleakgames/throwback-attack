@@ -61,6 +61,7 @@
       if (me) this.drawAim(c, me);
       for (const f of this.fighters) if (!f.broken) this.drawOne(c, f, f === me);
       for (const b of this.bits) this.drawBit(c, b);
+      for (const s of this.shots) this.drawTrail(c, s);
       for (const s of this.shots) this.drawShot(c, s);
       this.drawFx(c, true);
       c.setTransform(d, 0, 0, d, 0, 0); // words are in screen px, so they stay readable on phones
@@ -122,6 +123,28 @@
           c.arc(pts[i][0], pts[i][1], 7 - (i / n) * 3 + r, 0, 6.2832);
           c.fill();
         }
+      }
+    },
+
+    // A smooth streak that thins and fades behind a throw: the weapon's colour with a white middle.
+    drawTrail(c, s) {
+      const p = s.trail;
+      if (!p || p.length < 6 || s.digging) return;
+      const n = p.length - 1, [hx, hy] = p[n], wide = (s.small || s.kind === "triple" ? 13 : 20) * (s.t.size || 1);
+      if (Math.hypot(hx - p[0][0], hy - p[0][1]) < 12) return;
+      for (const [col, w, a] of [[T.TRAILS[s.art] || "#ffffff", wide, "d0"], ["#ffffff", wide * 0.36, "c0"]]) {
+        const g = c.createLinearGradient(p[0][0], p[0][1], hx, hy), left = [], right = [];
+        g.addColorStop(0, `${col}00`);
+        g.addColorStop(1, col + a);
+        for (let i = 0; i <= n; i += i + 3 > n && i < n ? n - i : 3) {
+          const q = p[Math.max(0, i - 2)], r = p[Math.min(n, i + 2)], dx = r[0] - q[0], dy = r[1] - q[1], d = Math.hypot(dx, dy) || 1, k = ((w / 2) * i) / n / d;
+          left.push([p[i][0] - dy * k, p[i][1] + dx * k]);
+          right.unshift([p[i][0] + dy * k, p[i][1] - dx * k]);
+        }
+        c.fillStyle = g;
+        c.beginPath();
+        for (const q of left.concat(right)) c.lineTo(q[0], q[1]);
+        c.fill();
       }
     },
 

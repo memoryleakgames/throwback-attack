@@ -26,7 +26,6 @@
   };
 
   // kind = how it behaves (game.js). crater, radius, damage in world px and life points.
-  const CHIP = { crater: 22, radius: 46, damage: 9 };
   T.SHARED = [
     { id: "rock", name: "Pet rock", tip: "Flies true. Loves you.", kind: "lob", ammo: Infinity, crater: 42, radius: 78, damage: 25 },
     { id: "dodgeball", name: "Dodgeball", tip: "Bounces. So do the memories.", kind: "bounce", bounces: 3, ammo: 4, crater: 46, radius: 84, damage: 29 },
@@ -49,7 +48,10 @@
       { id: "mail", name: "Reply all", tip: "Nine emails fall on one spot.", kind: "rain", child: "mail", ammo: 1, crater: 32, radius: 58, damage: 11, line: "Sorry! That went to EVERYONE." },
     ],
   };
-  T.CHIP = CHIP;
+  T.TRAILS = {
+    rock: "#dfe6ea", dodgeball: "#ff4a3d", boombox: "#8fd3ff", jack: "#ffd23f", tapes: "#ff8fc0", tape: "#ff8fc0", rollerskate: "#ff8fc0", top: "#4aa3ff",
+    clock: "#ff4a3d", yoyo: "#4be07a", board: "#a98bff", soda: "#ff9a3c", calendar: "#4aa3ff", chair: "#9fb4c4", mail: "#ffffff",
+  };
   T.weaponsFor = (id) => T.SHARED.concat(T.SPECIALS[id]);
 
   // ---- figures: 10 units tall, each part drawn in a 13-unit square with the feet 1 unit above the bottom
