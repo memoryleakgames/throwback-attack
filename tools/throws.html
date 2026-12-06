@@ -1,4 +1,0 @@
-<!doctype html><meta charset="utf-8"><!-- Every throwable sprite, for checking the art. -->
-<style>body{margin:0;background:#8fcfc6}</style><canvas id="c" width="1300" height="640"></canvas>
-<script src="../js/paper.js"></script><script src="../js/throws.js"></script>
-<script>const c=document.getElementById('c').getContext('2d');c.font='12px sans-serif';c.textAlign='center';TA.ART_IDS.forEach((id,i)=>{const x=55+(i%11)*118,y=60+Math.floor(i/11)*125;TA.paper.stamp(c,TA.throwArt(id),x,y,{scale:2});c.fillText(id,x,y+58)});</script>

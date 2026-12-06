@@ -5,23 +5,30 @@ Meant for repo `memoryleakgames/throwback-attack`, served from `main` at https:/
 so pushing to `main` publishes: ask first. `DESIGN.md` summarises the approved design; change it when the rules change.
 A separate game from Block Lobbers: never change that repo from here.
 
+**Status (6 Dec 2026):** playable food court slice with two figures, for the owner to judge before the other ten figures
+and five arenas are made. The first, paper-craft version (12 characters, 6 arenas, ladder, report card) is commit `64290ef`;
+bring its ladder, report card, arenas' jokes and throws back from there.
+
 ## Layout
-Classic scripts sharing `window.TA`; load order paper, writing, audio, terrain, fighters, throws, arenas, game, render,
-card, main. Bump the `?v=` on every asset in `index.html` with each release.
-- `js/paper.js` – paper-craft drawing helpers (sheet, cutout, stamp, letters, tape, fibres, corrugated).
-- `js/writing.js` – `T.CAST` (names, bios, throws, lines) and `T.TEXT` (all other copy).
-- `js/audio.js` – synthesized sound, with the iPhone unlock.
-- `js/terrain.js` – three layers torn together (shadow, corrugated core, coloured face) and a 2px collision grid.
-- `js/fighters.js`, `js/throws.js`, `js/arenas.js` – the art. `T.KINDS` in throws.js holds behaviour and balance numbers.
-- `js/game.js` – turns, flight, throw behaviours, props and the computer opponent (`T.LEVELS`, `T.ladderSkill`).
-  `fly()` is shared by real throws, the aim line and the computer, so they always agree.
-- `js/render.js` – draws a fight. `js/card.js` – thumbnails, versus picture, report card, grades, link preview.
-- `js/main.js` – menus, the run, sharing, controls, layout, saving (localStorage `throwback-attack`).
-- `tools/cast.html`, `throws.html`, `arenas.html` – art check sheets; `mock.html` – the design mock-up;
-  `shot.sh` – screenshots a page; `make_images.py` – renders `images/social-card.png`, `images/home-card.png`, `icons/`.
+Classic scripts sharing `window.TA`; load order arenas, writing, audio, toys, terrain, game, fx, render, main. Bump `V`
+and every `?v=` in `index.html` with each release.
+- `js/arenas.js` – arena blocks in world px. Must match the lists at the top of `tools/blender/ground.py`.
+- `js/writing.js` – `T.CAST` (all 12 people), `T.CHATS` (call and reply openings) and `T.TEXT`.
+- `js/toys.js` – loads `art/`, the shared weapons and specials (balance numbers), and puts a figure together from parts.
+- `js/terrain.js` – 2px solid grid plus picture layers (far, core, face, litter) flattened into one. `loosen()` finds
+  ground no longer joined to the bottom, which then falls. No pixel reads, so it works opened from disk.
+- `js/game.js` – turns, flight, weapon behaviour, collapses and the computer (`T.LEVELS`). `fly()` is shared by real
+  throws, the aim line and the computer, so they always agree.
+- `js/fx.js` – explosions, rubble, camera, and the automatic drop in detail on slow devices.
+- `js/render.js` – drawing. `js/main.js` – menus, controls, saving (localStorage `throwback-attack`).
+
+## Making the art
+Blender 4.5, run as `blender -b --factory-startup --python tools/blender/<file>.py -- <args>` (args in each file):
+`toys.py` (figures in parts, throwables, rubble), `ground.py`, `fire.py` (a real gas simulation), `mall.py` (the poster
+scene, then `tools/poster.py`). `tools/pack.py` turns the renders into `art/*.webp`.
+`tools/toybox.html` is the approved still mock-up. Icons, `images/` and their makers still show the paper version.
 
 ## Worth knowing
-- The world is 1120x630. `FLOOR` is the box lip and can't be torn, so nobody falls out.
-- Body classes pick the layout: `side` (wide, short screens: controls either side), `under`, `tall` (portrait).
-- Pictures with writing on them are never mirrored (`WORDY` in render.js).
-- `T.game` is exposed for testing: `TA.game.step(1/120)` then `TA.game.render()` runs a fight by hand.
+- The world is 1600x900; figures are 118 tall. The bottom 26px never breaks, so nobody falls out.
+- Add `?fps` to the address to see speed, canvas width and whether "lite" mode kicked in.
+- `TA.game.step(1/120)` then `TA.game.render()` runs a fight by hand. `TA.ready` resolves when the art has loaded.

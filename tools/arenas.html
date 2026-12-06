@@ -1,8 +1,0 @@
-<!doctype html><meta charset="utf-8"><!-- All six arenas with props and a crater, for checking the art. -->
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@700;800&display=block" rel="stylesheet"><style>body{margin:0}</style><canvas id="c" width="1500" height="1266"></canvas>
-<script src="../js/paper.js"></script><script src="../js/terrain.js"></script><script src="../js/fighters.js"></script><script src="../js/arenas.js"></script>
-<script>document.fonts.load('800 20px Rubik').then(()=>{const c=document.getElementById('c').getContext('2d');Object.keys(TA.ARENAS).forEach((id,i)=>{const a=TA.ARENAS[id];c.save();c.translate((i%2)*750,Math.floor(i/2)*422);c.scale(.665,.665);c.beginPath();c.rect(0,0,1120,630);c.clip();
-const b=TA.worldLayer();a.back(b.getContext('2d'));c.drawImage(b,0,0,1120,630);c.fillStyle='rgba(235,240,235,.26)';c.fillRect(0,0,1120,630);
-const t=new TA.Terrain(a);t.tear(480,480,40);t.draw(c);
-for(const p of a.props){const s=TA.propSize(p.id);const y=p.stand?t.floor(p.x,300)-s.h/2:p.y;if(!p.stand)TA.paper.pen(c,'#fffaf0',2,p.x,p.rope?y-p.rope:0,p.x,y-s.h/2);TA.paper.stamp(c,TA.propArt(p.id),p.x,y)}
-TA.drawFighter(c,'plant',a.spawns[0],t.floor(a.spawns[0],300),{aim:.7});TA.drawFighter(c,'goth',a.spawns[1],t.floor(a.spawns[1],300),{face:-1,aim:.7});c.restore()})});</script>

@@ -1,4 +1,4 @@
-// Paper-and-cardboard sound effects, made live with the Web Audio API (no sound files).
+// Sound effects, made live with the Web Audio API (no sound files).
 (function () {
   "use strict";
   const T = window.TA;
@@ -72,15 +72,20 @@
     toss() { S.hiss(700, 1.2, 0.22, 0.45, 0, "bandpass", 2600); },
     boing() { S.tone(170, 420, 0.16, 0.32, "sine"); },
     tramp() { S.tone(120, 520, 0.32, 0.4, "sine"); S.tone(240, 700, 0.3, 0.12, "triangle", 0.03); },
-    // A cardboard thump with ripping paper on top.
-    rip(size) {
-      S.tone(150 - size * 22, 42, 0.16 + size * 0.07, 0.75, "sine");
-      S.hiss(420, 0.7, 0.16 + size * 0.06, 0.8, 0, "lowpass", 120);
-      for (let i = 0; i < 4 + size * 3; i++) S.hiss(1800 + Math.random() * 2600, 1.6, 0.05, 0.34, 0.03 + i * 0.028);
+    // An explosion: a crack, a deep thump, a long rumble and falling grit. size 0-3
+    boom(size) {
+      S.hiss(2600, 0.6, 0.05, 0.9, 0, "highpass", 900);
+      S.tone(130 - size * 18, 28, 0.3 + size * 0.16, 1, "sine");
+      S.hiss(900 + size * 250, 0.5, 0.5 + size * 0.35, 0.95, 0, "lowpass", 60);
+      for (let i = 0; i < 4 + size * 4; i++) S.hiss(1200 + Math.random() * 2400, 4, 0.04, 0.13, 0.25 + Math.random() * (0.4 + size * 0.3));
     },
-    hurt() { S.tone(420, 190, 0.2, 0.25, "square"); },
-    splash() { S.hiss(1400, 0.8, 0.35, 0.4, 0, "bandpass", 500); },
-    glitter() { for (let i = 0; i < 7; i++) S.tone(1500 + Math.random() * 1600, 2400, 0.16, 0.07, "sine", i * 0.045); },
+    // Hollow plastic knocking together
+    clack(v = 0.3) { const f = 900 + Math.random() * 700; S.tone(f, f * 0.7, 0.045, v, "triangle"); S.hiss(f * 2, 6, 0.04, v); },
+    crumble() { S.hiss(300, 0.7, 0.9, 0.7, 0, "lowpass", 80); for (let i = 0; i < 12; i++) S.hiss(500 + Math.random() * 1200, 3, 0.06, 0.25, Math.random() * 0.8); },
+    // A tiny toy voice, higher for player 1
+    talk(i, n) { for (let k = 0; k < Math.min(9, n / 4); k++) { const f = (i ? 250 : 330) * (0.85 + Math.random() * 0.4); S.tone(f, f * 0.9, 0.06, 0.07, "square", k * 0.075); } },
+    fizz() { S.hiss(5200, 0.8, 1.1, 0.35, 0, "highpass", 2500); },
+    hurt() { S.clack(0.45); S.tone(420, 190, 0.2, 0.2, "square"); },
     dig() { S.hiss(500 + Math.random() * 400, 3, 0.05, 0.3); },
     fuse() { S.tone(1250, 1250, 0.05, 0.14, "square"); },
     snap() { S.hiss(3000, 3, 0.05, 0.5); S.tone(760, 300, 0.1, 0.15); },

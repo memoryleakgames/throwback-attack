@@ -92,24 +92,43 @@
       era2: ["You run in THOSE shoes?", "Run the mile, kid. Trust me. Run it."] },
   };
 
+  // Extra lines for the figures in the game so far. taunt = before a throw, low = nearly beaten, ahead = the other one
+  // is, broke = got the last word as a pile of parts, pack = the back of the toy packaging.
+  const more = {
+    skater: { pack: ["Wallet chain!", "Real attitude!", "Knees sold separately"],
+      hello: ["Loser buys the nachos.", "I have twenty minutes till my mom gets here."],
+      taunt: ["Check this out.", "Catch!", "No hands! Okay, one hand.", "This one's going in the zine.", "Heads up, Grandpa.", "Watch and learn. Or just watch.", "I skipped gym for this.", "Don't tell my mom."],
+      hit: ["My hair took an hour!", "Dude. DUDE.", "I can still feel my everything.", "That's coming out of my allowance.", "I'm telling security. And they hate me."],
+      miss: ["You throw like you type.", "Was that for me? Cute.", "So close. To that pillar."],
+      low: ["I'm held together by stickers.", "Can we pause? This one has no pause."],
+      ahead: ["You look like my dad after one push-up.", "Want me to call your insurance?"] },
+    remote: { pack: ["Bunny slippers!", "Mute button (unused)", "Back support sold separately"],
+      hello: ["I've blocked out thirty minutes to destroy you.", "Quick one before my next quick one."],
+      taunt: ["Sharing now. Can you see it?", "Let's action this.", "Just looping you in.", "Please see attached.", "Quick ask!", "I'll keep this brief.", "Moving this to your court.", "Adding this to your plate."],
+      hit: ["My camera was ON!", "That's a lot to unpack.", "Is that in scope?", "My good pajamas!", "I'm flagging that."],
+      miss: ["I'll mark that as a no-show.", "Let's call that a soft launch.", "Great energy. Wrong direction."],
+      low: ["I have very limited bandwidth.", "I may need to take a personal day."],
+      ahead: ["How are we feeling about your deliverables?", "This is your performance review."] },
+  };
+  for (const [id, m] of Object.entries(more)) for (const [k, v] of Object.entries(m)) T.CAST[id][k] = (T.CAST[id][k] || []).concat(v);
+
+  // Openings where one answers the other: [who, line, reply]
+  T.CHATS = [
+    ["skater", "What do you even do all day?", "Nobody knows. Least of all me."],
+    ["skater", "Are those pajamas?", "They're formal pajamas."],
+    ["skater", "You eat lunch at your DESK?", "It's also my bed. And my gym."],
+    ["skater", "Do I get rich?", "Let's put a pin in that."],
+    ["remote", "Shouldn't you be in school?", "Shouldn't you be at work?"],
+    ["remote", "Does your back hurt yet?", "Why would my back hurt?"],
+    ["remote", "Start a savings account. Please.", "I have eleven dollars and a pretzel."],
+    ["remote", "I used to have a board like that.", "What happened?", "Stairs."],
+  ];
+
   T.TEXT = {
     levels: [["Dial-up", "Wild throws. Slow to learn."], ["Cable", "Finds you by about the third throw."], ["Fiber", "Two throws, then start worrying."]],
     assist: ["Short", "Medium", "Long"],
-    pow: ["RIP!", "OOF!", "YIKES!", "CRUNCH!", "WHOMP!", "RUDE!", "AS IF!", "OUCH!"],
-    between: [
-      "One down. Your shoulder will mention this tomorrow.",
-      "Two down. Hydrate. You're not seventeen.",
-      "Three down. That's more exercise than most of January.",
-      "Four down. One left. Stretch first. Seriously.",
-    ],
-    lost: ["Same opponent, fresh cardboard.", "A learning experience. The worst kind of experience.", "Shake it off. Gently. Mind your neck."],
-    // Report card remarks, by total throws (up to this many).
-    remarks: [
-      [16, "A pleasure to have in class. Please collect the remains of the class."],
-      [26, "Shows real promise, mostly at destroying things. Has been moved away from the windows."],
-      [38, "Good effort. Talks to the plants. Please send in a signed form and a new gym."],
-      [55, "Gets there in the end, like the school bus. Cardboard budget gone until spring."],
-      [99999, "Tries hard. So does the janitor, who would like a word."],
-    ],
+    meeting: ["Meeting!", "Moved to 3:30!", "Quick follow-up!"],
+    won: ["Some assembly now required.", "No refunds on opened figures.", "Batteries were not the problem."],
+    lost: ["Some glue and you'll be fine.", "A learning experience. The worst kind.", "Shake it off. Gently. Mind your neck."],
   };
 })();

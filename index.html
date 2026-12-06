@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <title>Throwback Attack · MemoryLeak Games</title>
-  <meta name="description" content="The past and the present throw things at each other in a cardboard shoebox. 12 characters, 6 arenas, one or two players. Free in your browser.">
-  <meta name="theme-color" content="#A8794A">
+  <meta name="description" content="The past and the present throw things at each other as action figures, and the playset falls down. One or two players. Free in your browser.">
+  <meta name="theme-color" content="#4C5966">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -21,7 +21,7 @@
   <meta property="og:image" content="https://memoryleakgames.com/throwback-attack/images/social-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Throwback Attack: paper-doll characters throwing things at each other across a torn cardboard food court.">
+  <meta property="og:image:alt" content="Throwback Attack: action figures blowing up a food court playset.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Throwback Attack">
   <meta name="twitter:description" content="The past and the present finally throw things at each other.">
@@ -30,162 +30,103 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=6">
+  <link rel="stylesheet" href="css/styles.css?v=10">
 </head>
-<body class="on-title">
-  <main id="app">
-    <section class="panel" id="aim-panel" aria-label="Aim">
-      <button type="button" class="sq" id="menu-btn" aria-label="Menu">☰</button>
-      <div class="dial">
-        <span class="lab">Angle <b id="angle">45°</b></span>
-        <button type="button" class="sq" data-hold="angleDown" aria-label="Lower angle">▼</button>
-        <button type="button" class="sq" data-hold="angleUp" aria-label="Raise angle">▲</button>
-      </div>
-      <div class="dial">
-        <span class="lab">Power <b id="power">60</b></span>
-        <button type="button" class="sq" data-hold="powerDown" aria-label="Less power">−</button>
-        <button type="button" class="sq" data-hold="powerUp" aria-label="More power">+</button>
-      </div>
-    </section>
+<body class="on-menu on-title">
+  <canvas id="game" role="img" aria-label="Throwback Attack: two action figures on breakable ground in front of a poster"></canvas>
 
-    <div id="stage">
-      <canvas id="game" aria-label="Throwback Attack: two paper characters on cardboard ground"></canvas>
-      <div class="hud" id="hud">
-        <div class="life" id="life0"><span class="nm"></span><span class="bar"><i></i></span></div>
-        <p id="banner"></p>
-        <div class="life r" id="life1"><span class="nm"></span><span class="bar"><i></i></span></div>
-      </div>
+  <div class="hud-top">
+    <section class="player p1" id="life0"><div class="ph"><i class="sw"></i><span class="nm"></span><b class="num"></b></div><div class="bar"><i class="chip"></i><i class="fill"></i></div></section>
+    <div class="centre"><button type="button" id="menu-btn" aria-label="Menu">☰</button><div><span id="place"></span><b id="turn"></b></div></div>
+    <section class="player p2" id="life1"><div class="ph"><i class="sw"></i><span class="nm"></span><b class="num"></b></div><div class="bar"><i class="chip"></i><i class="fill"></i></div></section>
+  </div>
+
+  <div class="hud-bottom">
+    <button type="button" class="weapon" id="weapon-btn" aria-haspopup="dialog"><i class="pic" id="w-pic"></i><span><small>Weapon <kbd>W</kbd></small><b id="w-name"></b></span><em id="w-ammo"></em></button>
+    <div class="dial" role="group" aria-label="Angle">
+      <button type="button" data-hold="angleDown" aria-label="Aim lower">▼</button>
+      <span><small>Angle</small><b id="angle"></b></span>
+      <button type="button" data-hold="angleUp" aria-label="Aim higher">▲</button>
     </div>
-
-    <section class="panel" id="throw-panel" aria-label="Throw">
-      <div class="throws" id="throws"></div>
-      <p class="tip" id="tip"></p>
-      <button type="button" class="btn go" id="fire">Throw</button>
-    </section>
-  </main>
+    <div class="dial" role="group" aria-label="Power">
+      <button type="button" data-hold="powerDown" aria-label="Less power">−</button>
+      <span><small>Power</small><b id="power"></b><i class="pbar"><i id="pfill"></i></i></span>
+      <button type="button" data-hold="powerUp" aria-label="More power">+</button>
+    </div>
+    <button type="button" class="throw" id="fire">Throw</button>
+  </div>
   <p class="sr-only" id="live" aria-live="polite"></p>
+  <p id="fps" hidden></p>
 
-  <!-- Title -->
+  <dialog id="weapons" aria-labelledby="weapons-t">
+    <div class="dh"><h2 id="weapons-t">Choose a weapon</h2><button type="button" id="weapons-x" aria-label="Close">✕</button></div>
+    <div id="wgrid"></div>
+  </dialog>
+
   <section class="screen" id="s-title">
     <div class="card split">
-      <div class="txt">
+      <div>
         <p class="kicker">MemoryLeak Games presents</p>
         <h1>Throwback Attack</h1>
-        <p class="dek">The past and the present finally throw things at each other.</p>
-        <p class="fine" id="best"></p>
+        <p>The past and the present finally throw things at each other.</p>
       </div>
       <div class="btns">
-        <button type="button" class="btn primary" id="go-resume" hidden></button>
-        <button type="button" class="btn primary" id="go-ladder">Play</button>
-        <div class="row">
-          <button type="button" class="btn" id="go-two">2 players</button>
-          <button type="button" class="btn" id="go-quick">Quick match</button>
-        </div>
+        <button type="button" class="btn primary" id="go-one">Play</button>
+        <button type="button" class="btn" id="go-two">2 players</button>
         <button type="button" class="btn small" id="go-help">How to play</button>
       </div>
     </div>
   </section>
 
-  <!-- Choose a character -->
   <section class="screen" id="s-pick" hidden>
-    <div class="card pick">
-      <div class="head"><button type="button" class="btn small" id="pick-back">Back</button><h2 id="pick-title"></h2></div>
-      <div class="cast" id="cast" role="group" aria-label="Characters"></div>
-      <div class="who">
-        <canvas id="who-art" width="260" height="340" aria-hidden="true"></canvas>
-        <div class="who-txt">
-          <h3 id="who-name"></h3>
-          <p id="who-bio"></p>
-          <ul id="who-throws"></ul>
-        </div>
-        <button type="button" class="btn primary" id="pick-go">Choose</button>
+    <div class="shelf">
+      <div class="packs" id="packs" role="group" aria-label="Figures"></div>
+      <div class="card side">
+        <h2 id="pick-t"></h2>
+        <div id="levels" role="group" aria-label="Difficulty"></div>
+        <p id="level-tip"></p>
+        <button type="button" class="btn primary" id="pick-go">Fight</button>
+        <button type="button" class="btn small" id="pick-back">Back</button>
       </div>
     </div>
   </section>
 
-  <!-- Arena and difficulty -->
-  <section class="screen" id="s-setup" hidden>
-    <div class="card setup">
-      <div class="head"><button type="button" class="btn small" id="setup-back">Back</button><h2>Where?</h2></div>
-      <div class="arenas" id="arenas" role="group" aria-label="Arenas"></div>
-      <div class="foot">
-        <div class="levels" id="levels" role="group" aria-label="Difficulty"></div>
-        <button type="button" class="btn primary" id="setup-go">Fight</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- Before a ladder fight -->
-  <section class="screen" id="s-vs" hidden>
-    <div class="card vs">
-      <canvas id="vs-art" width="640" height="360" aria-hidden="true"></canvas>
-      <div class="vs-txt">
-        <p class="kicker" id="vs-kicker"></p>
-        <h2 id="vs-name"></h2>
-        <p class="fine" id="vs-bio"></p>
-        <p class="vs-place"><b id="vs-arena"></b> <span id="vs-joke"></span></p>
-        <button type="button" class="btn primary" id="vs-go">Fight</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- After a fight -->
   <section class="screen low" id="s-over" hidden>
-    <div class="card split over">
-      <div class="txt"><h2 id="over-title"></h2><p id="over-line"></p></div>
-      <div class="btns">
-        <button type="button" class="btn primary" id="over-go"></button>
-        <button type="button" class="btn small" id="over-quit">Main menu</button>
-      </div>
+    <div class="card split">
+      <div><h2 id="over-t"></h2><p id="over-l"></p></div>
+      <div class="btns"><button type="button" class="btn primary" id="again">Play again</button><button type="button" class="btn small" id="over-quit">Change figures</button></div>
     </div>
   </section>
 
-  <!-- Report card -->
-  <section class="screen" id="s-report" hidden>
-    <div class="card report">
-      <canvas id="report" width="1080" height="1080" role="img"></canvas>
-      <div class="btns">
-        <h2>School's out</h2>
-        <p id="report-line"></p>
-        <button type="button" class="btn primary" id="share">Share</button>
-        <button type="button" class="btn" id="save">Save picture</button>
-        <button type="button" class="btn" id="report-quit">Main menu</button>
-        <p class="fine" id="share-status" role="status"></p>
-      </div>
-    </div>
-  </section>
-
-  <!-- Menu / how to play -->
   <section class="screen" id="s-menu" hidden>
-    <div class="card split menu">
-      <div class="txt">
-        <h2 id="menu-title"></h2>
-        <p class="touch-only">Drag back anywhere on the picture, like a slingshot, then tap Throw.</p>
-        <p class="keys-only"><b>← →</b> angle, <b>+ −</b> power, <b>1–4</b> pick, <b>Space</b> throw, <b>Shift</b> for tiny steps. Or drag back with the mouse.</p>
-        <p>Take turns. 100 life each. The first throw never runs out. Knock things down onto people.</p>
-        <p class="opt">Aim line <span id="assist" class="seg" role="group" aria-label="Aim line"></span></p>
+    <div class="card split">
+      <div>
+        <h2 id="menu-t"></h2>
+        <p>Take turns. 100 life each. Pet rocks never run out. Blow out the pillars and the floor above comes down.</p>
+        <p class="touch-only">Use the buttons, or drag back anywhere like a slingshot, then tap Throw.</p>
+        <p class="keys-only"><b>← →</b> angle, <b>+ −</b> power, <b>W</b> weapons, <b>Tab</b> next weapon, <b>Space</b> throw, <b>Shift</b> for tiny steps. Or drag back with the mouse.</p>
+        <p>Aim line <span id="assist" class="seg" role="group" aria-label="Aim line"></span></p>
       </div>
       <div class="btns">
         <button type="button" class="btn primary" id="menu-close"></button>
         <button type="button" class="btn" id="mute" aria-pressed="false"></button>
         <button type="button" class="btn" id="full" hidden>Full screen</button>
         <button type="button" class="btn" id="menu-quit">Main menu</button>
-        <a class="btn small" id="arcade" href="https://memoryleakgames.com/">More games</a>
       </div>
     </div>
   </section>
+  <div id="turn-phone"><div class="card"><h2>Turn your phone sideways</h2><p>The food court is wider than that.</p></div></div>
 
-  <script src="js/paper.js?v=6"></script>
-  <script src="js/writing.js?v=6"></script>
-  <script src="js/audio.js?v=6"></script>
-  <script src="js/terrain.js?v=6"></script>
-  <script src="js/fighters.js?v=6"></script>
-  <script src="js/throws.js?v=6"></script>
-  <script src="js/arenas.js?v=6"></script>
-  <script src="js/game.js?v=6"></script>
-  <script src="js/render.js?v=6"></script>
-  <script src="js/card.js?v=6"></script>
-  <script src="js/main.js?v=6"></script>
+  <script>window.TA = { V: 10 };</script>
+  <script src="js/arenas.js?v=10"></script>
+  <script src="js/writing.js?v=10"></script>
+  <script src="js/audio.js?v=10"></script>
+  <script src="js/toys.js?v=10"></script>
+  <script src="js/terrain.js?v=10"></script>
+  <script src="js/game.js?v=10"></script>
+  <script src="js/fx.js?v=10"></script>
+  <script src="js/render.js?v=10"></script>
+  <script src="js/main.js?v=10"></script>
   <script src="https://memoryleakgames.com/brand/arcade-bar.js" data-mode="corner" data-corner="top-left" defer></script>
   <script src="https://memoryleakgames.com/brand/home-screen-tip.js" defer></script>
   <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4a791e67596e4e0abd8a92e2fd5c1e85"}'></script>

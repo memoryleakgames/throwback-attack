@@ -1,74 +1,104 @@
-// Draws a Game onto its canvas in world units (T.W x T.H).
+// Draws a fight: the poster fixed to the screen, then the world through the camera.
 (function () {
   "use strict";
   const T = window.TA;
-  const P = T.paper;
-  const { W, H, FLOOR, SHOULDER, rand, clamp } = T;
-  const INK = "#2b211c", WHITE = "#fffdf6", SHADE = "rgba(40,20,10,.3)";
-  // Pictures with writing on them are never mirrored.
-  const WORDY = /order|soil|soda|monitor|medicine|candle|watch|receipts|leak|flatpack/;
+  const { W, H, TALL, rand, clamp } = T;
+  const U = TALL / 10, LIFT = 6; // figures stand a little back from the edge
+  const INK = "#1e2328";
 
   Object.assign(T.Game.prototype, {
-    // cssW = width of the canvas on the page
-    resize(cssW) {
-      const d = Math.min(window.devicePixelRatio || 1, 2, 2400 / cssW);
-      this.canvas.width = Math.round(cssW * d);
-      this.canvas.height = Math.round((cssW * d * H) / W);
-      this.px = this.canvas.width / W;
-      this.css = cssW / W; // css px per world px, for keeping text readable on phones
-      if (this.arena) this.render();
+    // Fill the page. The whole arena side to side, anchored to the bottom.
+    resize() {
+      const w = innerWidth, h = innerHeight, touch = matchMedia("(pointer: coarse)").matches;
+      const d = Math.min(devicePixelRatio || 1, 2, (touch ? 1700 : 2400) / w) * (this.sharp || 1);
+      this.canvas.width = Math.round(w * d);
+      this.canvas.height = Math.round(h * d);
+      this.d = d;
+      this.css = Math.min(w / W, (h - 54) / 616); // css px per world px; heads stay clear of the life cards
+      this.detail = touch ? 1 : 1.5;
+      this.poster = null;
+      if (this.ground) this.render();
+    },
+    // How far out the camera must be to see a point
+    fit(x, y) {
+      const h = this.canvas.height / this.d, w = this.canvas.width / this.d;
+      return Math.min((h - 70) / ((H - y + 40) * this.css), (w / 2 - 20) / (Math.abs(x - W / 2) * this.css + 1));
+    },
+    toScreen(x, y) {
+      const k = this.css * this.zoom;
+      return [this.canvas.width / this.d / 2 + (x - W / 2) * k, this.canvas.height / this.d + (y - H) * k];
     },
 
     render() {
-      const c = this.ctx, k = this.px || 1;
-      c.setTransform(k, 0, 0, k, 0, 0);
-      if (this.shake > 0 && !this.paused) c.translate(rand(-0.6, 0.6) * this.shake, rand(-0.6, 0.6) * this.shake);
-      c.drawImage(this.back, 0, 0, W, H);
-      for (const p of this.props) {
-        if (!p.stand && !p.falling) {
-          c.strokeStyle = "#fffaf0";
-          c.lineWidth = 2;
-          c.beginPath();
-          c.moveTo(p.x, p.top);
-          c.lineTo(p.x, p.y - p.h * 0.4);
-          c.stroke();
+      const c = this.ctx, cw = this.canvas.width, ch = this.canvas.height, d = this.d;
+      if (!this.poster) { // scaled once, so each frame is a plain copy
+        const name = `${this.arena.art}-poster`, art = T.art[name], p = (this.poster = document.createElement("canvas"));
+        p.width = Math.round(cw * 1.06);
+        p.height = Math.round(ch * 1.06);
+        if (T.artOk(name)) {
+          const k = Math.max(p.width / art.width, p.height / art.height);
+          p.getContext("2d").drawImage(art, (p.width - art.width * k) / 2, (p.height - art.height * k) * 0.55, art.width * k, art.height * k);
         }
-        const sway = p.stand || this.calm ? 0 : Math.sin(this.time * 1.2 + p.x) * 0.03;
-        P.stamp(c, T.propArt(p.id), p.x, p.y, { rot: p.falling ? p.rot : sway, lift: 6 });
       }
-      this.ground.draw(c);
-      c.fillStyle = "#a8794a"; // the lip of the shoebox
-      c.fillRect(-20, FLOOR, W + 40, 60);
-      c.fillStyle = "rgba(255,235,200,.35)";
-      c.fillRect(-20, FLOOR, W + 40, 3);
+      const jx = this.paused ? 0 : rand(-0.6, 0.6) * this.shake * d, jy = this.paused ? 0 : rand(-0.6, 0.6) * this.shake * d;
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.drawImage(this.poster, -cw * 0.03 + jx * 0.3, -ch * 0.03 + jy * 0.3);
+      const k = this.css * this.zoom * d;
+      c.setTransform(k, 0, 0, k, cw / 2 - (W / 2) * k + jx * this.css, ch - H * k + jy * this.css);
 
+      c.fillStyle = "#2a1a12"; // under the block, so a shake never shows a gap
+      c.fillRect(0, H - 6, W, 40);
+      c.drawImage(this.ground.pic.canvas, 0, 0, W, H);
+      for (const b of this.slabs) {
+        c.save();
+        c.translate(b.x + b.w / 2, b.y + b.h / 2 + b.dy);
+        c.rotate(b.lean * Math.min(1, b.dy / 90));
+        c.drawImage(b.pic, -b.w / 2, -b.h / 2, b.w, b.h);
+        c.restore();
+      }
+      this.drawFx(c, false);
       const me = this.state === "aiming" || this.state === "thinking" ? this.me : null;
       if (me) this.drawAim(c, me);
-      if (!this.fighters.length) for (const p of this.poses || []) T.drawFighter(c, p[0], p[1], this.ground.floor(p[1], 200), p[2]);
-      for (const f of this.fighters) this.drawOne(c, f, f === me);
-      if (me) this.drawHeld(c, me);
+      for (const f of this.fighters) if (!f.broken) this.drawOne(c, f, f === me);
+      for (const b of this.bits) this.drawBit(c, b);
       for (const s of this.shots) this.drawShot(c, s);
-      for (const s of this.scraps) this.drawScrap(c, s);
+      this.drawFx(c, true);
+      c.setTransform(d, 0, 0, d, 0, 0); // words are in screen px, so they stay readable on phones
+      if (this.flash > 0) {
+        c.fillStyle = `rgba(255,240,205,${this.flash * 0.55})`;
+        c.fillRect(0, 0, cw, ch);
+      }
       for (const q of this.cards) this.drawCard(c, q);
       for (const b of this.bubbles) if (b.t > 0) this.drawBubble(c, b);
     },
 
     drawOne(c, f, active) {
-      const over = this.state === "over", down = over && f.i !== this.winner;
-      const bob = active && !this.calm ? Math.abs(Math.sin(this.time * 4)) * 3 : 0;
-      const jump = over && !down && !this.calm ? Math.abs(Math.sin(this.time * 7)) * 22 : 0;
-      T.drawFighter(c, f.id, f.x, f.y - bob - jump, {
-        face: f.i ? -1 : 1, mood: f.mood, res: T.RES,
-        aim: down ? -1.2 : over ? 1.4 : (f.angle * Math.PI) / 180 - f.hop * 0.9,
-        tilt: down ? -1.45 : f.air ? -0.15 : f.hop * 0.1,
+      const over = this.state === "over", t = this.time, ready = 2 + f.angle / 260; // arm wound up behind the head, clear of the face
+      const jump = over && !this.calm ? Math.abs(Math.sin(t * 6)) * 24 : 0;
+      const g = this.ground.floor(f.x, f.y - 4);
+      c.fillStyle = `rgba(20,10,8,${clamp(0.4 - (g - f.y) / 400, 0, 0.4)})`;
+      c.beginPath();
+      c.ellipse(f.x, g - LIFT, 34, 6, 0, 0, 6.2832);
+      c.fill();
+      const talking = !this.calm && this.bubbles.some((b) => b.f === f && b.t > 0 && b.t < 1.1);
+      const weapon = active && f.throws[f.pick];
+      c.save();
+      c.translate(f.x, f.y - LIFT - jump);
+      if (f.i) c.scale(-1, 1);
+      c.rotate(f.air ? clamp(f.vx * (f.i ? 1 : -1) * 0.002, -0.5, 0.5) - 0.1 : active && !this.calm ? Math.sin(t * 5) * 0.018 : f.hop * 0.12);
+      T.drawFigure(c, f.id, U, {
+        mood: f.mood, nod: talking ? Math.sin(t * 24) * 0.07 : 0,
+        aim: over ? 2.2 + Math.sin(t * 9) * 0.3 : f.air ? 2.2 : active ? ready : f.hop > 0 ? ready * f.hop * f.hop - 0.6 : -0.9,
+        held: weapon && ((q) => { if (f.i) q.scale(-1, 1); T.drawThing(q, weapon.id, 46 * (weapon.size || 1)); }),
       });
+      c.restore();
     },
 
     drawAim(c, f) {
       if (f.path && f.path.length > 1) { // last throw, faint
-        c.strokeStyle = "rgba(60,30,20,.3)";
+        c.strokeStyle = "rgba(255,255,255,.5)";
         c.lineWidth = 3.5;
-        c.setLineDash([2, 11]);
+        c.setLineDash([2, 12]);
         c.lineCap = "round";
         c.beginPath();
         for (const p of f.path) c.lineTo(p[0], p[1]);
@@ -76,119 +106,90 @@
         c.setLineDash([]);
       }
       if (f.cpu) return;
-      const key = [f.i, f.pick, Math.round(f.angle), Math.round(f.power), this.ground.version, Math.round(f.x), Math.round(f.y), this.props.length].join();
+      const key = [f.i, f.pick, Math.round(f.angle), Math.round(f.power), this.ground.version, Math.round(f.x), Math.round(f.y)].join();
       if (this.aimKey !== key) {
         this.aimKey = key;
         this.aimPts = this.predict(f, f.throws[f.pick]).pts;
       }
-      const pts = this.aimPts, n = Math.max(2, Math.round(pts.length * [0.3, 0.5, 0.92][this.assist]));
-      for (let i = 6, d = 0; i < n; i++) {
+      const pts = this.aimPts, n = Math.max(2, Math.round(pts.length * [0.25, 0.42, 0.92][this.assist]));
+      for (let i = 14, d = 0; i < n; i++) {
         d += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-        if (d < 18) continue;
+        if (d < 24) continue;
         d = 0;
-        const r = 6 - (i / n) * 2.5;
-        P.dot(c, SHADE, pts[i][0] + 2, pts[i][1] + 3, r);
-        P.dot(c, WHITE, pts[i][0], pts[i][1], r);
+        for (const [r, col] of [[2.5, INK], [0, "#ffd23f"]]) {
+          c.fillStyle = col;
+          c.beginPath();
+          c.arc(pts[i][0], pts[i][1], 7 - (i / n) * 3 + r, 0, 6.2832);
+          c.fill();
+        }
       }
-    },
-
-    drawHeld(c, f) {
-      const t = f.throws[f.pick], s = this.makeShot(f, t);
-      P.stamp(c, T.throwArt(t.art), f.x + (s.x - f.x) * 1.2, f.y - SHOULDER + (s.y - f.y + SHOULDER) * 1.2, { scale: 0.85, lift: 4, flip: f.i === 1 && !WORDY.test(t.art) });
     },
 
     drawShot(c, s) {
-      const art = T.throwArt(s.art), pointed = s.kind === "home" || s.kind === "straight";
-      const rot = !pointed ? s.rot : s.vx < 0 ? Math.atan2(-s.vy, -s.vx) : Math.atan2(s.vy, s.vx);
-      if (s.y < -20) { // above the box: a marker that shrinks with height
-        const x = clamp(s.x, 24, W - 24);
-        c.fillStyle = WHITE;
-        c.beginPath();
-        c.moveTo(x, 4);
-        c.lineTo(x + 13, 22);
-        c.lineTo(x - 13, 22);
-        c.fill();
-        return P.stamp(c, art, x, 46, { scale: clamp(1 + (s.y + 20) / 900, 0.45, 1), rot });
-      }
-      const size = (s.small ? 0.7 : s.kind === "heavy" ? 1.35 : 1) * (s.kind === "timer" ? 1 + Math.abs(Math.sin(s.age * s.age * 3)) * 0.25 : 1);
-      P.stamp(c, art, s.x, s.rolling ? s.y - 17 : s.y, { rot, scale: size * 0.95, lift: 9, flip: !WORDY.test(s.art) && (s.rolling ? s.dir < 0 : s.vx < 0 && pointed) });
-    },
-
-    drawScrap(c, s) {
+      const size = 54 * (s.small ? 0.78 : s.t.size || 1) * (s.kind === "timer" ? 1 + Math.abs(Math.sin(s.age * s.age * 3)) * 0.25 : 1);
       c.save();
-      c.globalAlpha = Math.min(1, (s.life - s.t) * 3);
-      c.translate(s.x, s.y);
+      c.translate(s.x, s.rolling ? s.y - size * 0.38 : s.y);
+      if (s.rolling && s.dir < 0) c.scale(-1, 1);
       c.rotate(s.rot);
-      c.scale(1, Math.cos(s.t * s.spin) * 0.5 + 0.6); // flutter
-      c.fillStyle = s.col;
-      c.beginPath();
-      c.moveTo(-s.s / 2, -s.s * 0.3);
-      c.lineTo(s.s / 2, -s.s * 0.4 * s.k);
-      c.lineTo(s.s * 0.3, s.s * 0.45);
-      c.lineTo(-s.s * 0.4, s.s * 0.35 * s.k);
-      c.fill();
+      T.drawThing(c, s.art, size);
       c.restore();
     },
 
     drawCard(c, q) {
-      const big = Math.max(1, 0.62 / (this.css || 1));
+      const [x, y] = this.toScreen(q.x, q.y), size = clamp(this.css * (q.big ? 46 : 34), q.big ? 20 : 15, 46), pop = 1.5 - Math.min(1, q.t * 8) * 0.5;
       c.save();
       c.globalAlpha = clamp((q.life - q.t) * 4, 0, 1);
-      if (q.pow) {
-        const k = Math.min(1, q.t * 9) * q.size * big;
-        c.translate(q.x, q.y);
-        c.rotate(q.rot);
-        c.scale(k, k);
-        for (const [off, r, col] of [[5, 1, SHADE], [0, 1, WHITE], [0, 0.88, q.col]]) {
-          c.fillStyle = col;
-          c.beginPath();
-          for (let i = 0; i < 20; i++) {
-            const a = (i / 20) * 6.2832, z = (i % 2 ? 1 : 0.72) * r;
-            c.lineTo(Math.cos(a) * 78 * z + off, Math.sin(a) * 50 * z + off);
-          }
-          c.fill();
-        }
-        P.letters(c, q.pow, 0, 1, 23, INK);
-      } else {
-        c.font = `800 ${(q.big ? 32 : 25) * big}px Rubik, sans-serif`;
-        c.textAlign = "center";
-        c.lineJoin = "round";
-        c.lineWidth = 7 * big;
-        c.strokeStyle = WHITE;
-        c.fillStyle = q.col;
-        c.strokeText(q.text, q.x, q.y - q.t * 34);
-        c.fillText(q.text, q.x, q.y - q.t * 34);
-      }
+      c.translate(x, Math.max(78, y - q.t * 34));
+      c.scale(pop, pop);
+      c.font = `800 ${size}px Rubik, sans-serif`;
+      c.textAlign = "center";
+      c.lineJoin = "round";
+      c.lineWidth = size * 0.28;
+      c.strokeStyle = "#000";
+      c.fillStyle = q.col;
+      c.strokeText(q.text, 0, 0);
+      c.fillText(q.text, 0, 0);
       c.restore();
     },
 
     drawBubble(c, b) {
-      const size = Math.max(20, 12.5 / (this.css || 1)); // never below 12.5 css px
+      const size = clamp(this.css * 21, 13, 24), f = b.f, full = this.canvas.width / this.d;
+      const [fx, fy] = this.toScreen(f.x, f.y - (f.part ? 26 : TALL + 14)); // f can be a head on its own
       c.save();
       c.font = `600 ${size}px Rubik, sans-serif`;
       const lines = [];
       let line = "";
       for (const w of b.text.split(" ")) {
         const next = line ? `${line} ${w}` : w;
-        if (line && c.measureText(next).width > size * 12) { lines.push(line); line = w; } else line = next;
+        if (line && c.measureText(next).width > size * 13) { lines.push(line); line = w; } else line = next;
       }
       lines.push(line);
-      const w = Math.max(...lines.map((l) => c.measureText(l).width)) + size * 1.2, h = lines.length * size * 1.18 + size * 0.8;
-      const x = clamp(b.f.x, w / 2 + 8, W - w / 2 - 8), y = Math.max(62, b.f.y - 130 - h), tip = clamp(b.f.x, x - w / 2 + 20, x + w / 2 - 20);
-      c.globalAlpha = clamp(Math.min(b.t * 8, (b.life - b.t) * 5), 0, 1);
-      for (const [o, col] of [[5, SHADE], [0, WHITE]]) {
-        c.fillStyle = col;
+      const w = Math.max(...lines.map((l) => c.measureText(l).width)) + size * 1.3, h = lines.length * size * 1.2 + size * 0.8, tail = size * 0.8;
+      const roof = this.canvas.height / this.d > 560 ? 84 : 56, beside = fy - h - tail < roof ? (w / 2 + 34) * (fx < full / 2 ? 1 : -1) : 0; // no room above: go beside
+      const x = clamp(fx + beside, w / 2 + 10, full - w / 2 - 10), y = clamp(fy - h - tail, roof, this.canvas.height / this.d - h - tail - 70), tip = clamp(fx, x - w / 2 + 22, x + w / 2 - 22);
+      const pop = 0.7 + Math.min(1, b.t * 9) * 0.3;
+      c.globalAlpha = clamp(Math.min(b.t * 12, (b.life - b.t) * 5), 0, 1);
+      c.translate(tip, y + h);
+      c.scale(pop, pop);
+      c.translate(-tip, -y - h);
+      const shape = (o) => {
         c.beginPath();
-        c.rect(x - w / 2 + o, y + o, w, h);
-        c.moveTo(tip - 11 + o, y + h + o - 1);
-        c.lineTo(tip + 11 + o, y + h + o - 1);
-        c.lineTo(b.f.x + o, y + h + 15 + o);
-        c.fill();
-      }
+        for (const [px, py] of [[x - w / 2, y], [x + w / 2, y], [x + w / 2, y + h], [tip + size * 0.5, y + h], [clamp(fx, tip - 20, tip + 20), y + h + tail], [tip - size * 0.5, y + h], [x - w / 2, y + h]]) c.lineTo(px + o, py + o);
+        c.closePath();
+      };
+      c.fillStyle = "#000";
+      shape(4);
+      c.fill();
+      c.fillStyle = "#fff";
+      shape(0);
+      c.fill();
+      c.lineWidth = 3;
+      c.strokeStyle = "#000";
+      c.stroke();
       c.fillStyle = INK;
       c.textAlign = "center";
       c.textBaseline = "middle";
-      lines.forEach((l, i) => c.fillText(l, x, y + size * 0.4 + (i + 0.55) * size * 1.18));
+      lines.forEach((l, i) => c.fillText(l, x, y + size * 0.4 + (i + 0.55) * size * 1.2));
       c.restore();
     },
   });
