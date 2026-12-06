@@ -30,14 +30,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=13">
+  <link rel="stylesheet" href="css/styles.css?v=18">
 </head>
 <body class="on-menu on-title">
   <canvas id="game" role="img" aria-label="Throwback Attack: two action figures on breakable ground in front of a poster"></canvas>
 
   <div class="hud-top">
     <section class="player p1" id="life0"><div class="ph"><i class="sw"></i><span class="nm"></span><b class="num"></b></div><div class="bar"><i class="chip"></i><i class="fill"></i></div></section>
-    <div class="centre"><button type="button" id="menu-btn" aria-label="Menu">☰</button><div><span id="place"></span><b id="turn"></b></div></div>
+    <div class="centre"><button type="button" id="menu-btn" aria-label="Menu">☰</button><div class="now"><span id="place"></span><b id="turn"></b></div><div class="wind" id="wind" role="img"><small>Wind</small><svg viewBox="0 0 46 14" aria-hidden="true"><path d="M2 2l6 5-6 5"/><path d="M17 2l6 5-6 5"/><path d="M32 2l6 5-6 5"/></svg></div></div>
     <section class="player p2" id="life1"><div class="ph"><i class="sw"></i><span class="nm"></span><b class="num"></b></div><div class="bar"><i class="chip"></i><i class="fill"></i></div></section>
   </div>
 
@@ -145,10 +145,10 @@
     <div class="card split">
       <div>
         <h2 id="menu-t"></h2>
-        <p>Take turns. 100 life each. Pet rocks never run out. Blow out the pillars and the floor above comes down.</p>
+        <p>Take turns. 100 life each. Pet rocks never run out, and wind can't move them. Once a fight, your green item heals 50. Dig out what holds something up and it comes down.</p>
         <p class="touch-only">Use the buttons, or drag back anywhere like a slingshot, then tap Throw.</p>
         <p class="keys-only"><b>← →</b> angle, <b>+ −</b> power, <b>W</b> weapons, <b>Tab</b> next weapon, <b>Space</b> throw, <b>Shift</b> for tiny steps. Or drag back with the mouse.</p>
-        <p>Aim line <span id="assist" class="seg" role="group" aria-label="Aim line"></span></p>
+        <p>Aim line <span id="assist" class="seg" role="group" aria-label="Aim line"></span> &nbsp;Big shakes <span id="shake" class="seg" role="group" aria-label="Big shakes"></span></p>
       </div>
       <div class="btns">
         <button type="button" class="btn primary" id="menu-close"></button>
@@ -160,17 +160,19 @@
   </section>
   <div id="turn-phone"><div class="card"><h2>Turn your phone sideways</h2><p>These playsets are wider than that.</p></div></div>
 
-  <script>window.TA = { V: 13 };</script>
-  <script src="js/arenas.js?v=13"></script>
-  <script src="js/writing.js?v=13"></script>
-  <script src="js/audio.js?v=13"></script>
-  <script src="js/toys.js?v=13"></script>
-  <script src="js/terrain.js?v=13"></script>
-  <script src="js/game.js?v=13"></script>
-  <script src="js/fx.js?v=13"></script>
-  <script src="js/render.js?v=13"></script>
-  <script src="js/card.js?v=13"></script>
-  <script src="js/main.js?v=13"></script>
+  <script>window.TA = { V: 18 };</script>
+  <script src="js/arenas.js?v=18"></script>
+  <script src="js/writing.js?v=18"></script>
+  <script src="js/audio.js?v=18"></script>
+  <script src="js/toys.js?v=18"></script>
+  <script src="js/props.js?v=18"></script>
+  <script src="js/land.js?v=18"></script>
+  <script src="js/terrain.js?v=18"></script>
+  <script src="js/game.js?v=18"></script>
+  <script src="js/fx.js?v=18"></script>
+  <script src="js/render.js?v=18"></script>
+  <script src="js/card.js?v=18"></script>
+  <script src="js/main.js?v=18"></script>
   <script src="https://memoryleakgames.com/brand/arcade-bar.js" data-mode="corner" data-corner="top-left" defer></script>
   <script src="https://memoryleakgames.com/brand/home-screen-tip.js" defer></script>
   <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4a791e67596e4e0abd8a92e2fd5c1e85"}'></script>

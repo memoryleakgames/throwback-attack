@@ -40,10 +40,10 @@
     rubble(x, y, n, speed, size = 1, trail = false) {
       let room = (this.lite ? 60 : 150) - this.bits.length;
       for (let i = 0; i < n && room-- > 0; i++) {
-        const a = rand(-2.9, -0.25), v = rand(0.25, 1) * speed, s = size * rand(8, 27) * (Math.random() < 0.15 ? 1.5 : 1);
+        const a = rand(-2.9, -0.25), v = rand(0.25, 1) * speed, s = size * rand(7, 22) * (Math.random() < 0.15 ? 1.5 : 1);
         this.bits.push({
           cell: (Math.random() * 8) | 0, row: y > 775 ? 2 : (Math.random() * 2) | 0, x: x + rand(-14, 14) * size, y: y + rand(-12, 12),
-          vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: rand(0, 6), spin: rand(-11, 11), s, r: s * 0.32, t: 0, life: rand(2.5, 4), trail: trail && s > 25,
+          vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: rand(0, 6), spin: rand(-11, 11), s, r: s * 0.32, t: 0, life: rand(2.5, 4), trail: trail && s > 20,
         });
       }
     },

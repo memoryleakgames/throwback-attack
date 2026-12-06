@@ -10,14 +10,18 @@
   const rand = (a, b) => a + Math.random() * (b - a);
 
   T.Terrain = class {
-    constructor(id, scale) {
+    constructor(id, scale, land) { // land = a made-up landscape from js/land.js, if this arena has them
       const arena = T.ARENAS[id];
       this.k = scale;
       this.grid = new Uint8Array(GW * GH);
       this.version = 0;
-      for (const [x, y, w] of arena.ground) this.fill(x, y, w, H - y);
-      for (const [x, y, w] of arena.slabs) this.fill(x, y, w, 48);
-      for (const [x, y, h] of arena.pillars) this.fill(x, y, 36, h);
+      this.strings = land ? land.strings : [];
+      if (land) this.grid.set(land.grid);
+      else {
+        for (const [x, y, w] of arena.ground) this.fill(x, y, w, H - y);
+        for (const [x, y, w] of arena.slabs) this.fill(x, y, w, 48);
+        for (const [x, y, h] of arena.pillars) this.fill(x, y, 36, h);
+      }
       const layer = (pic, shade) => {
         const el = document.createElement("canvas"), c = el.getContext("2d");
         el.width = W * scale;
@@ -27,9 +31,21 @@
         if (shade) { c.globalCompositeOperation = "source-atop"; c.fillStyle = shade; c.fillRect(0, 0, W, H); c.globalCompositeOperation = "source-over"; }
         return c;
       };
-      this.far = layer(`${id}-core`, "rgba(22,12,10,.5)");
-      this.core = layer(`${id}-core`);
-      this.face = layer(`${id}-face`);
+      if (land) {
+        this.core = layer();
+        this.face = layer();
+        T.paintLand(id, land, this.face, this.core);
+        this.far = layer();
+        this.far.drawImage(this.core.canvas, 0, 0, W, H);
+        this.far.globalCompositeOperation = "source-atop";
+        this.far.fillStyle = "rgba(22,12,10,.5)";
+        this.far.fillRect(0, 0, W, H);
+        this.far.globalCompositeOperation = "source-over";
+      } else {
+        this.far = layer(`${id}-core`, "rgba(22,12,10,.5)");
+        this.core = layer(`${id}-core`);
+        this.face = layer(`${id}-face`);
+      }
       this.litter = layer();
       this.pic = layer();
       this.flatten(0, 0, W, H);
@@ -164,7 +180,8 @@
         }
         return n;
       };
-      flood(Array.from({ length: GW }, (_, i) => g.length - GW + i));
+      this.strings = this.strings.filter(([x, y]) => this.solid(x, y)); // a string holds until its knot is blown off
+      flood(Array.from({ length: GW }, (_, i) => g.length - GW + i).concat(this.strings.map(([x, y]) => ((y / C) | 0) * GW + ((x / C) | 0))));
       const out = [];
       for (let s = 0; s < g.length; s++) {
         if (!g[s] || seen[s]) continue;

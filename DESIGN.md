@@ -6,7 +6,8 @@ same day after the owner played it.
 - **Idea:** two caricatures take turns throwing things at each other. Six are from Then, six from Now.
 - **Look:** characters are action figures of their persona. Backdrops are detailed fold-out playset posters. The
   destruction is realistic on purpose: the clash is the joke.
-- **Weapons:** eight that everyone shares, plus three specials each.
+- **Weapons:** eight that everyone shares, plus three specials and one health refill (50 life, once a fight) each.
+- **World:** wind, and shaken soda bottles that go off when hit. The backyard is a new landscape every fight.
 - **Interface:** like Block Lobbers: life cards at the top, one control bar at the bottom, a weapon menu.
 - **Talk:** quips in speech bubbles all fight long. A beaten figure falls to bits and its head gets the last word.
 - **Figures:** Then: Skater, Mall Goth, Dial-Up Kid, Fifth Member, Sleepover Host, Gym Teacher. Now: Remote Worker,

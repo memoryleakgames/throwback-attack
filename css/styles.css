@@ -15,9 +15,9 @@ kbd { font: 700 10px/1 Rubik, sans-serif; border: 1.5px solid currentColor; padd
 /* Fight display */
 body:not(.on-title) .ml-arcade { display: none !important; }
 .on-menu .hud-top, .on-menu .hud-bottom { display: none; }
-.hud-top { position: fixed; top: var(--t); left: var(--l); right: var(--r); display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; pointer-events: none; }
+.hud-top { position: fixed; top: var(--t); left: var(--l); right: var(--r); display: flex; justify-content: center; align-items: stretch; gap: 10px; pointer-events: none; }
 .player, .centre, .hud-bottom { background: var(--paper); border: 3px solid #000; box-shadow: var(--sh); }
-.player { width: min(300px, 30vw); padding: 6px 10px 9px; }
+.player { width: min(420px, 31vw); padding: 6px 10px 9px; }
 .player.on { background: #ffe9a8; }
 .p1 { --c: var(--p1); }
 .p2 { --c: var(--p2); }
@@ -27,12 +27,20 @@ body:not(.on-title) .ml-arcade { display: none !important; }
 .sw { width: 13px; height: 13px; border: 2px solid #000; background: var(--c); flex: none; }
 .bar { position: relative; height: 15px; border: 2px solid #000; background: #3a3f45; margin-top: 4px; }
 .bar i { position: absolute; inset: 0 auto 0 0; background: #fff; transition: width .7s .35s; }
+.p1 .bar i { left: auto; right: 0; } /* like an arcade fighter: life drains towards the middle */
+.p2 .ph { flex-direction: row-reverse; }
+.p2 .nm { text-align: right; }
 .bar .fill { background: var(--c); transition: width .12s; }
 .low .fill { background: #ff3b2f; }
 .centre { display: flex; align-items: center; gap: 10px; padding: 5px 14px 5px 5px; line-height: 1.2; }
 .centre span { display: block; font-size: 12px; }
 .centre b { white-space: nowrap; }
 .centre button { pointer-events: auto; width: 40px; height: 40px; border: 2px solid #000; background: var(--beige); font-size: 20px; line-height: 1; }
+.now { min-width: 104px; }
+.wind { border-left: 2px solid #000; padding-left: 10px; text-align: center; line-height: 1; }
+.wind svg { display: block; width: 46px; height: 14px; margin-top: 4px; fill: none; stroke: #1d6831; stroke-width: 4; }
+.wind.left svg { transform: scaleX(-1); }
+.wind[data-n="0"] path, .wind[data-n="1"] path + path, .wind[data-n="2"] path:last-child { stroke: #d6cfbf; }
 .hud-bottom { position: fixed; left: 50%; bottom: calc(var(--b) + 5px); transform: translateX(-50%); display: flex; gap: 8px; padding: 6px; max-width: calc(100vw - 16px); border-top: 7px solid var(--p1); transition: transform .25s; }
 .p2-turn .hud-bottom { border-top-color: var(--p2); }
 .wait .hud-bottom { transform: translate(-50%, 140%); pointer-events: none; }
@@ -59,12 +67,12 @@ dialog::backdrop { background: rgba(20, 24, 28, .5); }
 .dh button { width: 40px; height: 40px; border: 2px solid #000; background: var(--beige); font-weight: 800; }
 #wgrid h3 { font-size: 16px; margin: 12px 0 6px; }
 .ws { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.ws.sp { grid-template-columns: repeat(3, 1fr); }
 .ws button { position: relative; display: flex; align-items: center; gap: 8px; border: 2px solid #000; background: #fff; padding: 8px 8px 8px 4px; text-align: left; line-height: 1.2; min-height: 48px; }
 .ws small { display: block; margin-top: 2px; }
 .ws em { position: absolute; right: 6px; top: 4px; font-size: 13px; }
 .ws b { display: block; padding-right: 18px; }
 .ws.sp button { background: #fff3c4; }
+.ws.sp button:last-child { background: #d9f7d0; }
 .ws button[aria-pressed=true] { box-shadow: inset 0 0 0 4px var(--slime); }
 .ws button:disabled { opacity: .35; }
 
@@ -84,6 +92,7 @@ h2 { font-size: 26px; }
 .btn:active { transform: translate(3px, 3px); box-shadow: none; }
 .btn.primary { background: var(--slime); font-size: 20px; }
 .btn.small { font-size: 14px; min-height: 40px; padding: 6px 12px; }
+.seg { white-space: nowrap; }
 .seg button, #levels button { border: 2px solid #000; background: #fff; padding: 6px 12px; font-weight: 600; min-height: 38px; }
 .seg button + button, #levels button + button { border-left: 0; }
 .seg button[aria-pressed=true], #levels button[aria-pressed=true] { background: var(--sunny); }
@@ -159,7 +168,7 @@ h2 { font-size: 26px; }
 @media (max-height: 560px) {
   :root { --sh: 3px 3px 0 #000; }
   html, body { font-size: 14px; }
-  .player { width: min(210px, 29vw); padding: 2px 7px 5px; }
+  .player { width: min(300px, 28vw); padding: 2px 7px 5px; }
   .num { font-size: 15px; }
   .bar { height: 10px; margin-top: 1px; }
   .centre { padding: 2px 10px 2px 2px; }
@@ -180,7 +189,7 @@ h2 { font-size: 26px; }
   .dh { margin-bottom: 5px; }
   .dh button { width: 40px; height: 32px; }
   #wgrid h3 { margin: 5px 0 3px; font-size: 13px; }
-  .ws, .ws.sp { gap: 5px; }
+  .ws { gap: 5px; }
   .ws button { padding: 2px 4px 2px 2px; min-height: 42px; gap: 4px; }
   .ws b { font-size: 13px; }
   .ws small { font-size: 11px; }
@@ -215,6 +224,7 @@ h2 { font-size: 26px; }
 }
 @media (max-height: 330px) {
   .perks, .ws small { display: none; }
+  .seg button { padding: 4px 8px; min-height: 34px; }
   .split p { margin-top: 5px; }
   #s-menu .btn { min-height: 36px; padding: 3px 10px; }
 }

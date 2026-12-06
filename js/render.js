@@ -3,7 +3,7 @@
   "use strict";
   const T = window.TA;
   const { W, H, TALL, rand, clamp } = T;
-  const U = TALL / 10, LIFT = 6; // figures stand a little back from the edge
+  const U = TALL / 10, LIFT = 4; // figures stand a little back from the edge
   const INK = "#1e2328";
 
   Object.assign(T.Game.prototype, {
@@ -31,13 +31,27 @@
 
     render() {
       const c = this.ctx, cw = this.canvas.width, ch = this.canvas.height, d = this.d;
-      if (!this.poster) { // scaled once, so each frame is a plain copy
+      const far = this.fighters.length > 0; // in a fight the poster hangs further back: softer, paler, hazier
+      if (!this.poster || this.posterFar !== far) { // painted once, so each frame is a plain copy
+        this.posterFar = far;
         const name = `${this.arenaId}-poster`, art = T.art[name], p = (this.poster = document.createElement("canvas"));
         p.width = Math.round(cw * 1.06);
         p.height = Math.round(ch * 1.06);
         if (T.artOk(name)) {
           const k = Math.max(p.width / art.width, p.height / art.height);
-          p.getContext("2d").drawImage(art, (p.width - art.width * k) / 2, (p.height - art.height * k) * 0.55, art.width * k, art.height * k);
+          const q = p.getContext("2d"), box = [(p.width - art.width * k) / 2, (p.height - art.height * k) * 0.55, art.width * k, art.height * k];
+          q.imageSmoothingQuality = "high";
+          q.drawImage(art, ...box);
+          if (far) {
+            const small = document.createElement("canvas"), m = small.getContext("2d");
+            small.width = 560;
+            small.height = Math.round((560 * art.height) / art.width);
+            m.imageSmoothingQuality = "high";
+            m.drawImage(art, 0, 0, small.width, small.height);
+            q.drawImage(small, ...box);
+            q.fillStyle = this.arena.haze || "rgba(214,222,232,.4)";
+            q.fillRect(0, 0, p.width, p.height);
+          }
         }
       }
       const jx = this.paused ? 0 : rand(-0.6, 0.6) * this.shake * d, jy = this.paused ? 0 : rand(-0.6, 0.6) * this.shake * d;
@@ -46,6 +60,10 @@
       const k = this.css * this.zoom * d;
       c.setTransform(k, 0, 0, k, cw / 2 - (W / 2) * k + jx * this.css, ch - H * k + jy * this.css);
 
+      this.drawWind(c);
+      c.lineWidth = 2;
+      c.strokeStyle = "rgba(255,255,255,.75)";
+      for (const [x, y] of this.ground.strings) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, -1200); c.stroke(); }
       c.fillStyle = "#2a1a12"; // under the block, so a shake never shows a gap
       c.fillRect(0, H - 6, W, 40);
       c.drawImage(this.ground.pic.canvas, 0, 0, W, H);
@@ -59,6 +77,13 @@
       this.drawFx(c, false);
       const me = this.state === "aiming" || this.state === "thinking" ? this.me : null;
       if (me) this.drawAim(c, me);
+      for (const b of this.sodas) {
+        c.save();
+        c.translate(b.x, b.y - 26);
+        if (b.fuse) c.rotate(rand(-0.15, 0.15));
+        T.drawThing(c, "shaken", 62);
+        c.restore();
+      }
       for (const f of this.fighters) if (!f.broken) this.drawOne(c, f, f === me);
       for (const b of this.bits) this.drawBit(c, b);
       for (const s of this.shots) this.drawTrail(c, s);
@@ -73,24 +98,46 @@
       for (const b of this.bubbles) if (b.t > 0) this.drawBubble(c, b);
     },
 
+    // Leaves and fluff drifting by: faster and more of them in a stronger wind.
+    drawWind(c) {
+      if (!this.fighters.length || !this.wind) return;
+      const n = Math.round(Math.abs(this.wind) * 15), span = W + 400;
+      c.lineCap = "round";
+      for (let i = 0; i < n; i++) {
+        const v = 170 + Math.abs(this.wind) * 260 + (i % 5) * 34, dir = Math.sign(this.wind), x = ((((i * 397 + dir * this.time * v) % span) + span) % span) - 200, y = 130 + ((i * 173) % 480) + Math.sin(this.time * 1.7 + i) * 26;
+        c.strokeStyle = "rgba(255,255,255,.55)";
+        c.lineWidth = 3;
+        c.beginPath();
+        c.moveTo(x - dir * 14, y);
+        c.quadraticCurveTo(x - dir * 40, y + Math.sin(this.time * 3 + i) * 9, x - dir * (50 + Math.abs(this.wind) * 60), y);
+        c.stroke();
+        c.fillStyle = ["#5f9a3a", "#d9822b", "#b5482a"][i % 3];
+        c.beginPath();
+        c.ellipse(x, y, 9, 3 + Math.abs(Math.sin(this.time * 6 + i)) * 2.5, this.time * 5 + i, 0, 6.2832);
+        c.fill();
+      }
+    },
+
     drawOne(c, f, active) {
       const over = this.state === "over", t = this.time, ready = 2 + f.angle / 260; // arm wound up behind the head, clear of the face
-      const jump = over && !this.calm ? Math.abs(Math.sin(t * 6)) * 24 : 0;
-      const g = this.ground.floor(f.x, f.y - 4);
+      const jump = over ? Math.abs(Math.sin(t * 6)) * 18 : 0;
+      const g = this.ground.floor(f.x, f.y - 4), weapon = (active || f.eat > 0) && f.throws[f.eat > 0 ? f.throws.length - 1 : f.pick];
       c.fillStyle = `rgba(20,10,8,${clamp(0.4 - (g - f.y) / 400, 0, 0.4)})`;
       c.beginPath();
-      c.ellipse(f.x, g - LIFT, 34, 6, 0, 0, 6.2832);
+      c.ellipse(f.x, g - LIFT, 25, 5, 0, 0, 6.2832);
       c.fill();
-      const talking = !this.calm && this.bubbles.some((b) => b.f === f && b.t > 0 && b.t < 1.1);
-      const weapon = active && f.throws[f.pick];
+      const talking = this.bubbles.some((b) => b.f === f && b.t > 0 && b.t < 1.1);
+      const still = over || f.air || f.hop > 0 || f.eat > 0 || f.mood === "hurt", q = still ? {} : T.idle(f, t + f.i * 4.3, active, talking);
+      const s = !still && this.shots.find((z) => !z.small); // everyone watches the throw
+      const look = s ? clamp(Math.atan2(s.y - (f.y - 60), (s.x - f.x) * (f.i ? -1 : 1) + 1), -0.5, 0.35) * ((s.x - f.x) * (f.i ? -1 : 1) > 0 ? 1 : 0.4) : 0;
       c.save();
-      c.translate(f.x, f.y - LIFT - jump);
+      c.translate(f.x, f.y - LIFT - jump - (q.up || 0));
       if (f.i) c.scale(-1, 1);
-      c.rotate(f.air ? clamp(f.vx * (f.i ? 1 : -1) * 0.002, -0.5, 0.5) - 0.1 : active && !this.calm ? Math.sin(t * 5) * 0.018 : f.hop * 0.12);
+      c.rotate(f.air ? clamp(f.vx * (f.i ? 1 : -1) * 0.002, -0.5, 0.5) - 0.1 : f.hop * 0.12 + (q.lean || 0));
       T.drawFigure(c, f.id, U, {
-        mood: f.mood, nod: talking ? Math.sin(t * 24) * 0.07 : 0,
-        aim: over ? 2.2 + Math.sin(t * 9) * 0.3 : f.air ? 2.2 : active ? ready : f.hop > 0 ? ready * f.hop * f.hop - 0.6 : -0.9,
-        held: weapon && ((q) => { if (f.i) q.scale(-1, 1); T.drawThing(q, weapon.id, 46 * (weapon.size || 1)); }),
+        mood: f.mood, nod: (talking ? Math.sin(t * 24) * 0.07 : 0) + (q.nod || 0) + look, breath: q.breath, far: q.far,
+        aim: over ? 2.2 + Math.sin(t * 9) * 0.3 : f.air ? 2.2 : f.eat > 0 ? 1.5 : active ? ready : f.hop > 0 ? ready * f.hop * f.hop - 0.6 : -0.9 + (q.arm || 0),
+        held: weapon && ((z) => { if (f.i) z.scale(-1, 1); T.drawThing(z, weapon.id, 40 * (weapon.size || 1)); }),
       });
       c.restore();
     },
@@ -106,8 +153,8 @@
         c.stroke();
         c.setLineDash([]);
       }
-      if (f.cpu) return;
-      const key = [f.i, f.pick, Math.round(f.angle), Math.round(f.power), this.ground.version, Math.round(f.x), Math.round(f.y)].join();
+      if (f.cpu || f.throws[f.pick].kind === "heal") return;
+      const key = [f.i, f.pick, Math.round(f.angle), Math.round(f.power), this.ground.version, Math.round(f.x), Math.round(f.y), this.wind, this.sodas.length].join();
       if (this.aimKey !== key) {
         this.aimKey = key;
         this.aimPts = this.predict(f, f.throws[f.pick]).pts;
@@ -130,7 +177,7 @@
     drawTrail(c, s) {
       const p = s.trail;
       if (!p || p.length < 6 || s.digging) return;
-      const n = p.length - 1, [hx, hy] = p[n], wide = (s.small || s.kind === "triple" ? 13 : 20) * (s.t.size || 1);
+      const n = p.length - 1, [hx, hy] = p[n], wide = (s.small || s.kind === "triple" ? 13 : 17) * (s.t.size || 1);
       if (Math.hypot(hx - p[0][0], hy - p[0][1]) < 12) return;
       for (const [col, w, a] of [[T.TRAILS[s.art] || "#ffffff", wide, "d0"], ["#ffffff", wide * 0.36, "c0"]]) {
         const g = c.createLinearGradient(p[0][0], p[0][1], hx, hy), left = [], right = [];
@@ -149,7 +196,7 @@
     },
 
     drawShot(c, s) {
-      const size = 54 * (s.small ? 0.78 : s.t.size || 1) * (s.kind === "timer" ? 1 + Math.abs(Math.sin(s.age * s.age * 3)) * 0.25 : 1);
+      const size = 48 * (s.small ? 0.78 : s.t.size || 1) * (s.kind === "timer" ? 1 + Math.abs(Math.sin(s.age * s.age * 3)) * 0.25 : 1);
       c.save();
       c.translate(s.x, s.rolling ? s.y - size * 0.38 : s.y);
       if (s.rolling && s.dir < 0) c.scale(-1, 1);
@@ -177,7 +224,7 @@
 
     drawBubble(c, b) {
       const size = clamp(this.css * 21, 13, 24), f = b.f, full = this.canvas.width / this.d;
-      const [fx, fy] = this.toScreen(f.x, f.y - (f.part ? 26 : TALL + 14)); // f can be a head on its own
+      const [fx, fy] = this.toScreen(f.x, f.y - (f.part ? 22 : TALL + 10)); // f can be a head on its own
       c.save();
       c.font = `600 ${size}px Rubik, sans-serif`;
       const lines = [];

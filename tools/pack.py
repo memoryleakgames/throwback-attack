@@ -11,11 +11,21 @@ for who in "skater goth dialup fifth sleepover gymteacher remote parent plant ho
     o = Image.new("RGBA", (312 * 7, 312))
     for i, p in enumerate(("legs", "torso", "far", "arm", "head-ok", "head-hurt", "head-glee")): o.paste(op(f"toys/{who}-{p}.png").resize((312, 312), R), (i * 312, 0))
     save(o, who); h = op(f"toys/{who}-hero.png"); save(h.crop(h.getbbox()).resize([round(v * 0.62) for v in h.crop(h.getbbox()).size], R), who + "-hero")
-o = Image.new("RGBA", (1280, 1120))
+o = Image.new("RGBA", (1280, 1280))
 for i, t in enumerate(js("toys.js").split('CELLS = "')[1].split('"')[0].split()): o.paste(op(f"toys/t-{t}.png"), (i % 8 * 160, i // 8 * 160))
 save(o, "things", 90)
-for n in json.loads(js("arenas.js").split("/*json*/")[1].split("/*end*/")[0]):
-    save(op(f"toys/rubble-{n}.png").resize((384, 144), R), n + "-rubble"); save(op(f"ground/{n}-face.png"), n + "-face", 86); save(op(f"ground/{n}-core.png"), n + "-core", 80)
+# Generated landscapes: big things to bury, with their solid 2px cells as js/props.js (a page opened from disk can't read pixels)
+props = {}
+for f in sorted(glob.glob(os.path.join(S, "land/prop-*.png"))):
+    n = os.path.basename(f)[5:-4]; im = Image.open(f).convert("RGBA"); a = np.array(im.resize((im.width // 4, im.height // 4), Image.BOX))[..., 3] > 127; save(im, "prop-" + n, 84); cols = []
+    for c in a.T: e = np.flatnonzero(np.diff(np.r_[0, c.astype(int), 0])); cols.append([int(v) for v in e])  # start, end, start, end...
+    props[n] = dict(w=im.width // 2, h=im.height // 2, cols=cols)
+open(os.path.join(A, "../js/props.js"), "w", encoding="utf8", newline="\n").write("// Made by tools/pack.py: solid parts of each buried prop, in columns of 2px cells.\n(window.TA = window.TA || {}).PROPS = " + json.dumps(props, separators=(",", ":")) + ";\n")
+ARENAS = json.loads(js("arenas.js").split("/*json*/")[1].split("/*end*/")[0])
+for n in ARENAS:
+    if ARENAS[n].get("land"): save(op(f"land/{n}-fringe.png"), n + "-fringe")
+for n in ARENAS:
+    save(op(f"toys/rubble-{n}.png").resize((384, 144), R), n + "-rubble"); g = "land" if ARENAS[n].get("land") else "ground"; save(op(f"{g}/{n}-face.png"), n + "-face", 86); save(op(f"{g}/{n}-core.png"), n + "-core", 80)
     p = Image.open(os.path.join(S, f"posters/{n}.jpg")).convert("RGB"); p.resize((480, 270), R).save(os.path.join(A, n + "-small.webp"), quality=78, method=6)  # for the arena menu
     p = p.resize((1800, 1012), R).filter(ImageFilter.GaussianBlur(0.8)); col, lit = dict(office=(1.15, 0.92), rink=(1, 0.95), gym=(0.95, 0.8)).get(n, (0.8, 0.74)); save(ImageEnhance.Brightness(ImageEnhance.Color(p).enhance(col)).enhance(lit), n + "-poster", 78)  # dimmed, so the fight stands out
 y, x = np.mgrid[0:256, 0:256]; e = np.clip((128 - np.hypot(x - 127.5, y - 127.5)) / 26, 0, 1)

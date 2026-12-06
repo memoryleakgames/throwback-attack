@@ -1,5 +1,6 @@
 // Arenas, in world px. tools/blender/ground.py reads the JSON between the two markers, so keep it valid JSON.
 // ground: [x, top, width]. slabs: [x, top, width], 48 thick. pillars: [x, top, height], 36 wide. Even numbers only.
+// land: instead of blocks, a landscape is made up for each fight from one of these shapes (js/land.js), with props buried in it.
 // spawns: two choices a side, each [x, look for a floor below y]. Nothing a figure stands on is higher than y 402.
 (function () {
   "use strict";
@@ -18,10 +19,7 @@
       "pillars": [[30, 468, 224], [262, 468, 224], [620, 548, 120], [900, 548, 144], [1310, 488, 228], [1520, 488, 228]],
       "spawns": [[[160, 360], [420, 600]], [[1440, 380], [1120, 600]]] },
     "yard": { "name": "The backyard", "joke": "The hose water tastes like pennies and freedom.", "tune": [0, 2, 4, 7, 9, 7, 4, 7],
-      "ground": [[0, 640, 260], [260, 676, 240], [500, 712, 560], [1060, 676, 260], [1320, 632, 280]],
-      "slabs": [[170, 452, 250], [600, 486, 360], [1240, 420, 240]],
-      "pillars": [[220, 500, 140], [360, 500, 176], [640, 534, 178], [884, 534, 178], [1342, 468, 164]],
-      "spawns": [[[300, 400], [90, 580]], [[1360, 360], [1150, 600]]] },
+      "land": ["valley", "peak", "twin", "gorge", "steps"], "props": ["gnome", "pot", "sneaker", "can", "tennis"] },
     "rink": { "name": "The roller rink", "joke": "Couples skate only. Everyone else, please lean on the wall and look at your shoes.", "tune": [0, 0, 7, 5, 3, 5, 7, 12],
       "ground": [[0, 660, 220], [220, 684, 200], [420, 708, 760], [1180, 684, 200], [1380, 660, 220]],
       "slabs": [[0, 440, 260], [500, 520, 600], [1340, 440, 260]],

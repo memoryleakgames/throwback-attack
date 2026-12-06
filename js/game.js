@@ -11,9 +11,11 @@
   const AIR = G * PACE * PACE;
   const MAX_SPEED = 800 * PACE; // at 100 power
   const STEP = 1 / 120;
-  const HALF = 21; // fighter half-width
-  const TALL = (T.TALL = 118);
-  const SHOULDER = (T.SHOULDER = 64);
+  const HALF = 16; // fighter half-width
+  const TALL = (T.TALL = 84);
+  const SHOULDER = (T.SHOULDER = 46);
+  const GUST = 150; // sideways px/s^2 in a full wind
+  const FIZZ = { id: "shaken", crater: 74, radius: 135, damage: 32 }; // a shaken soda going off
   const LIFE = (T.LIFE = 100);
 
   const rand = (T.rand = (a, b) => a + Math.random() * (b - a));
@@ -37,7 +39,7 @@
       this.fine = false;
       this.assist = 1;
       this.paused = false;
-      this.calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      this.calm = false; // no shake, flash or slow motion (a menu switch; starts as the device asks)
       this.fighters = [];
       this.clear();
       this.time = this.acc = this.shake = this.flash = this.slow = 0;
@@ -52,6 +54,8 @@
       this.shots = [];
       this.fx = []; // fireballs, smoke, sparks (fx.js)
       this.bits = []; // rubble, figure parts: things that bounce
+      this.sodas = []; // shaken bottles that go off when hit
+      this.wind = 0; // -1 to 1, right is positive
       this.slabs = []; // ground that broke loose
       this.cards = []; // damage numbers and notes
       this.bubbles = [];
@@ -62,7 +66,8 @@
     setArena(id) {
       this.arenaId = id;
       this.arena = T.ARENAS[id];
-      this.ground = new T.Terrain(id, this.detail || 1);
+      this.land = this.arena.land ? T.makeLand(this.arena) : null;
+      this.ground = new T.Terrain(id, this.detail || 1, this.land);
       this.aimKey = this.poster = null;
     }
 
@@ -71,14 +76,20 @@
       this.setArena(arenaId);
       this.clear();
       this.fighters = sides.map((s, i) => {
-        const at = pickOf(this.arena.spawns[i]), x = at[0] + rand(-35, 35);
+        const at = this.land ? [this.land.spawns[i][0], this.land.spawns[i][1] - 20] : pickOf(this.arena.spawns[i]), x = at[0] + (this.land ? 0 : rand(-35, 35));
         return {
           i, id: s.id, name: s.name, cpu: s.cpu, x, y: this.ground.floor(x, at[1]), vx: 0, vy: 0, air: false, peak: 0,
           life: LIFE, angle: 45, power: 60, pick: 0, throws: T.weaponsFor(s.id), ammo: T.weaponsFor(s.id).map((t) => t.ammo),
           path: null, mood: "ok", moodT: 0, hop: 0, stats: { throws: 0, hits: 0, self: 0 },
         };
       });
-      this.gone = 0;
+      this.gone = this.turns = 0;
+      for (let n = 0, want = 2 + (Math.random() < 0.5); n < 80 && this.sodas.length < want; n++) {
+        const x = rand(60, W - 60), y = this.ground.floor(x, rand(330, 600));
+        if (y > 790 || this.ground.solid(x, y - 50) || Math.abs(this.ground.floor(x - 10, y - 40) - this.ground.floor(x + 10, y - 40)) > 14) continue;
+        if (this.fighters.some((f) => Math.abs(f.x - x) < 175) || this.sodas.some((b) => Math.abs(b.x - x) < 190)) continue;
+        this.sodas.push({ x, y, vy: 0, fell: 0, fuse: 0 });
+      }
       const [a, b] = this.fighters, is = (f, who) => f.id === who || T.CAST[f.id].era === who, clash = T.CAST[a.id].era !== T.CAST[b.id].era;
       const chats = T.CHATS.flatMap((q) => [[a, b], [b, a]].filter(([p, o]) => is(p, q[0]) && is(o, q[1])).map((m) => [...m, q]));
       const made = chats.filter(([p, o, q]) => p.id === q[0] && o.id === q[1]); // written for exactly these two
@@ -106,7 +117,8 @@
     nextTurn(i) {
       const f = this.fighters[i];
       this.cur = i;
-      if (f.ammo[f.pick] <= 0) f.pick = 0;
+      if (this.turns++ % 2 === 0) this.wind = Math.random() < 0.2 ? 0 : (Math.random() < 0.5 ? -1 : 1) * Math.ceil(rand(0, 3)) / 3; // same wind for both, then it changes
+      if (f.ammo[f.pick] <= 0 || f.throws[f.pick].kind === "heal") f.pick = 0;
       this.state = f.cpu ? "thinking" : "aiming";
       this.thinkT = 0;
       this.plan = null;
@@ -157,18 +169,19 @@
     }
     choose(n) {
       const f = this.me;
-      if (this.state !== "aiming" || !(f.ammo[n] > 0)) return;
+      if (this.state !== "aiming" || !this.canUse(f, n)) return;
       f.pick = n;
       sound.pick();
       this.hooks.change();
       this.hooks.say(f.throws[n].name);
     }
+    canUse(f, n) { return f.ammo[n] > 0 && (f.throws[n].kind !== "heal" || f.life < LIFE); }
     cycle(d) {
       const f = this.me;
       const m = f.throws.length;
       for (let k = 1; k < m; k++) {
         const n = (f.pick + d * k + m * 2) % m;
-        if (f.ammo[n] > 0) return this.choose(n);
+        if (this.canUse(f, n)) return this.choose(n);
       }
     }
 
@@ -177,7 +190,7 @@
       const a = (((f.i === 0 ? Math.round(angle) : 180 - Math.round(angle)) + extra) * Math.PI) / 180;
       const v = (Math.round(power) / 100) * MAX_SPEED;
       return {
-        x: f.x + Math.cos(a) * 38, y: f.y - SHOULDER - Math.sin(a) * 38, vx: Math.cos(a) * v, vy: -Math.sin(a) * v,
+        x: f.x + Math.cos(a) * 28, y: f.y - SHOULDER - Math.sin(a) * 28, vx: Math.cos(a) * v, vy: -Math.sin(a) * v,
         t, kind: t.kind, by: f, owner: f, art: t.id, age: 0, free: false, bounces: t.bounces || 0, hops: 0,
         foe: this.fighters[1 - f.i], home: f.i === 0 ? -1 : 1, spin: 0, rot: 0,
       };
@@ -187,6 +200,8 @@
       const f = this.me, t = f.throws[f.pick];
       if (f.ammo[f.pick] <= 0) return;
       f.ammo[f.pick]--;
+      this.healed = t.kind === "heal";
+      if (this.healed) return this.heal(f, t);
       f.stats.throws++;
       f.hop = 1;
       this.hitNow = new Set();
@@ -205,11 +220,29 @@
       this.hooks.change();
     }
 
+    heal(f, t) {
+      const n = Math.min(50, LIFE - f.life);
+      f.life += n;
+      f.mood = "glee";
+      f.moodT = 2;
+      f.eat = 1.6; // holds it up for a moment
+      this.hitNow = new Set();
+      this.state = "flying"; // nothing in the air, so the turn ends by itself
+      this.held.clear();
+      sound.ding();
+      this.note(f.x, f.y - TALL - 26, `+${n}`, "#7dff6a", true);
+      for (let i = 0; i < 22; i++) this.add({ type: "drop", col: i % 2 ? "#7dff6a" : "#ffffff", x: f.x + rand(-26, 26), y: f.y - rand(0, TALL), vx: rand(-30, 30), vy: rand(-330, -150), size: rand(4, 9), life: rand(0.5, 1) });
+      this.say(f, t.line, 0.2, 3);
+      this.hooks.change();
+      this.hooks.say(`${f.name} uses ${t.name}. ${f.life} life.`);
+    }
+
     // One physics step. The aim line, the computer opponent and real throws all use this, so they always agree.
-    // Returns null, or what was hit: { type: out | fighter | ground, x, y, f }.
+    // Returns null, or what was hit: { type: out | fighter | soda | ground, x, y, f }.
     fly(s, dt) {
       s.age += dt;
       s.vy += AIR * dt * (s.kind === "straight" ? 0.4 : 1);
+      s.vx += this.wind * GUST * T.drift(s.art) * dt;
       if (s.kind === "home" && s.vy > 0) s.vx += ((s.foe.x - s.x) * 2.6 - s.vx) * Math.min(1, dt * 2.6);
       if (s.kind === "back" && s.vy > 0) s.vx += s.home * 460 * PACE * PACE * dt;
       const n = Math.max(1, Math.ceil((Math.hypot(s.vx, s.vy) * dt) / 3));
@@ -220,10 +253,11 @@
           if (f === s.by && !s.free) continue;
           if (Math.abs(x - f.x) < HALF + 4 && y > f.y - TALL && y < f.y) return { type: "fighter", x, y, f };
         }
+        for (const b of this.sodas) if (Math.abs(x - b.x) < 15 && y > b.y - 50 && y < b.y) return { type: "soda", x, y };
         if (this.ground.solid(x, y)) return { type: "ground", x, y };
         s.x = x;
         s.y = y;
-        if (!s.free && Math.hypot(x - s.by.x, y - (s.by.y - 59)) > 84) s.free = true;
+        if (!s.free && Math.hypot(x - s.by.x, y - (s.by.y - 42)) > 62) s.free = true;
       }
       return null;
     }
@@ -249,7 +283,7 @@
       if (s.kind === "timer") {
         const left = Math.ceil(s.t.fuse - s.age);
         if (left !== s.beep) { s.beep = left; sound.fuse(); }
-        if (s.age >= s.t.fuse) { sound.ding(); return this.land(s, s.x, s.y); }
+        if (s.age >= s.t.fuse) { sound.ding(); return this.landAt(s, s.x, s.y); }
         if (s.resting) {
           s.age += dt;
           if (this.ground.solid(s.x, s.y + 8)) return;
@@ -290,7 +324,7 @@
         for (let i = 0; i < 9; i++) this.later.push({ at: 0.5 + i * 0.17, go: () => this.child(s, s.x + rand(-95, 95), Math.min(-40, s.y - 500), 0, 260, s.t) });
         return;
       }
-      this.land(s, hit.x, hit.y, hit.f);
+      this.landAt(s, hit.x, hit.y, hit.f);
     }
 
     // A small piece made in mid-air (tapes, emails, pizza).
@@ -314,7 +348,7 @@
       const g = this.ground;
       s.rollT += dt;
       s.rot = /board|chair|skate|stroller/.test(s.art) ? 0 : s.rot + s.dir * dt * 9;
-      if (s.rollT > 3.2) return this.land(s, s.x, s.y - 12);
+      if (s.rollT > 3.2) return this.landAt(s, s.x, s.y - 12);
       if (!g.solid(s.x, s.y + 1)) {
         s.vy += G * 1.6 * dt;
         for (let d = s.vy * dt; d > 0 && !g.solid(s.x, s.y + 1); d--) s.y += Math.min(1, d);
@@ -322,12 +356,13 @@
       const nx = s.x + s.dir * (s.t.speed || 215) * dt;
       let up = 0;
       while (up <= 16 && g.solid(nx, s.y - up)) up++;
-      if (up > 16) return this.land(s, s.x, s.y - 12); // ran into a wall
+      if (up > 16) return this.landAt(s, s.x, s.y - 12); // ran into a wall
       s.x = nx;
       s.y -= up;
+      if (this.sodas.some((b) => Math.abs(b.x - s.x) < 18 && s.y > b.y - 50 && s.y - 24 < b.y)) return this.landAt(s, s.x, s.y - 12);
       if (s.x < -20 || s.x > W + 20) return this.finish(s);
       for (const f of this.fighters) {
-        if ((f !== s.by || s.rollT > 0.5) && Math.abs(s.x - f.x) < HALF + 10 && s.y > f.y - TALL && s.y - 24 < f.y) return this.land(s, s.x, s.y - 12, f);
+        if ((f !== s.by || s.rollT > 0.5) && Math.abs(s.x - f.x) < HALF + 10 && s.y > f.y - TALL && s.y - 24 < f.y) return this.landAt(s, s.x, s.y - 12, f);
       }
     }
 
@@ -336,8 +371,8 @@
       s.y += s.dy * 210 * dt;
       s.digging += 210 * dt;
       s.rot += 12 * dt;
-      for (const f of this.fighters) if (Math.abs(s.x - f.x) < HALF + 8 && s.y > f.y - TALL && s.y < f.y + 6) return this.land(s, s.x, s.y, f);
-      if (s.digging > 110 || s.y > H - 30 || s.x < 0 || s.x > W) return this.land(s, s.x, s.y);
+      for (const f of this.fighters) if (Math.abs(s.x - f.x) < HALF + 8 && s.y > f.y - TALL && s.y < f.y + 6) return this.landAt(s, s.x, s.y, f);
+      if (s.digging > 110 || s.y > H - 30 || s.x < 0 || s.x > W) return this.landAt(s, s.x, s.y);
       const bite = Math.floor(s.digging / 9);
       if (bite !== s.bite) {
         s.bite = bite;
@@ -353,11 +388,11 @@
       if (s.path) { s.path.push([s.x, s.y]); s.by.path = s.path; }
     }
 
-    land(s, x, y, f) {
+    landAt(s, x, y, f) {
       this.finish(s);
       this.boom(x, y, s.t, f, s.owner);
       if (s.t.splash) { sound.fizz(); this.geyser(x, y, s.t.splash); }
-      if (s.t.lift) for (const q of this.fighters) if (Math.hypot(q.x - x, q.y - 50 - y) < s.t.radius) { q.vy = -430; q.vx *= 1.5; if (!q.air) { q.air = true; q.peak = q.y; } }
+      if (s.t.lift) for (const q of this.fighters) if (Math.hypot(q.x - x, q.y - 42 - y) < s.t.radius) this.launch(q);
       if (s.kind === "burst") {
         sound.snap();
         for (let i = 0; i < 6; i++) this.child(s, x, y - 12, ((i - 2.5) * 62 + rand(-25, 25)) * PACE, rand(-330, -200) * PACE, s.t.sub);
@@ -370,16 +405,24 @@
       }
     }
 
+    launch(f) {
+      f.vy = -430;
+      f.vx *= 1.5;
+      if (!f.air) { f.air = true; f.peak = f.y; }
+    }
+
     // b = { crater, radius, damage }; direct = fighter hit square on; by = whose fault it is
     boom(x, y, b, direct, by) {
       const gone = this.ground.blast(x, y, b.crater);
       this.gone += gone;
       this.crumble = Math.max(this.crumble || 0, 0.06); // look for loose ground in a moment
       this.explode(x, y, b.crater, gone);
+      for (const q of this.sodas) if (!q.fuse && Math.hypot(q.x - x, q.y - 25 - y) < b.radius * 0.8 + 10) { q.fuse = 0.16; q.by = by; }
       for (const f of this.fighters) {
         const dx = Math.max(0, Math.abs(x - f.x) - HALF), dy = Math.max(f.y - TALL - y, 0, y - f.y);
         const d = f === direct ? 0 : Math.hypot(dx, dy);
-        if (d < b.radius) this.hurt(f, Math.round(b.damage * (1 - (d / b.radius) * 0.85)), by, x);
+        const reach = b.radius * 1.15;
+        if (d < reach) this.hurt(f, Math.round(b.damage * (1 - (d / reach) * 0.85)), by, x);
       }
     }
 
@@ -412,12 +455,32 @@
       const k = TALL / 10, face = f.i ? -1 : 1;
       for (const part of ["far", "legs", "torso", "hurt", "arm"]) {
         const m = T.partMiddle(part);
-        this.bits.push({ fig: f.id, who: f.i, part, face, x: f.x + m[0] * k * face, y: f.y - m[1] * k, vx: (f.x >= fromX ? 1 : -1) * rand(20, 130) + rand(-70, 70), vy: rand(-330, -170) - m[1] * 12, rot: 0, spin: rand(-8, 8), r: part === "far" || part === "arm" ? 6 : part === "hurt" ? 19 : 15, t: 0, life: 1e9 });
+        this.bits.push({ fig: f.id, who: f.i, part, face, x: f.x + m[0] * k * face, y: f.y - m[1] * k, vx: (f.x >= fromX ? 1 : -1) * rand(20, 130) + rand(-70, 70), vy: rand(-330, -170) - m[1] * 12, rot: 0, spin: rand(-8, 8), r: part === "far" || part === "arm" ? 5 : part === "hurt" ? 13 : 11, t: 0, life: 1e9 });
       }
       for (let i = 0; i < 6; i++) sound.clack(0.35);
     }
 
-    // ---------------------------------------------------------------- loose ground and people
+    // ---------------------------------------------------------------- loose ground, sodas and people
+    moveSodas(dt) {
+      for (const b of this.sodas) {
+        if (b.fuse && (b.fuse -= dt) <= 0) {
+          b.gone = true;
+          this.sodas = this.sodas.filter((q) => q !== b);
+          this.boom(b.x, b.y - 20, FIZZ, null, b.by);
+          sound.fizz();
+          this.geyser(b.x, b.y - 20, ["#ff8a1f", "#ffe9c8"]);
+          continue;
+        }
+        if (this.ground.solid(b.x, b.y + 1)) {
+          if (b.fell > 90 && !b.fuse) { b.fuse = 0.05; b.by = this.me; }
+          b.vy = b.fell = 0;
+          continue;
+        }
+        b.vy += G * 2 * dt;
+        for (let d = b.vy * dt; d > 0 && !this.ground.solid(b.x, b.y + 1); d--) { b.y += Math.min(1, d); b.fell += Math.min(1, d); }
+        if (b.y > H) b.fuse = 0.01;
+      }
+    }
     moveSlabs(dt) {
       if (this.crumble > 0 && (this.crumble -= dt) <= 0) {
         for (const b of this.ground.loosen()) {
@@ -448,12 +511,13 @@
       this.slabs = this.slabs.filter((b) => !b.done);
     }
 
-    footing(f) { return [-9, 0, 9].some((d) => this.ground.solid(f.x + d, f.y + 1)); }
+    footing(f) { return [-7, 0, 7].some((d) => this.ground.solid(f.x + d, f.y + 1)); }
     moveFighters(dt) {
       const g = this.ground;
       for (const f of this.fighters) {
         if (f.broken) { f.air = false; continue; }
         f.hop = Math.max(0, f.hop - dt * 4);
+        f.eat = Math.max(0, (f.eat || 0) - dt);
         if (f.moodT > 0 && (f.moodT -= dt) <= 0 && f.life > 0) f.mood = "ok";
         if (!f.air) {
           if (this.footing(f)) continue;
@@ -462,8 +526,8 @@
           f.vy = 0;
         }
         f.vy += G * 2 * dt;
-        const nx = clamp(f.x + f.vx * dt, 34, W - 34), side = nx + Math.sign(f.vx) * 12;
-        if (g.solid(side, f.y - 26) || g.solid(side, f.y - 80)) f.vx = 0;
+        const nx = clamp(f.x + f.vx * dt, 34, W - 34), side = nx + Math.sign(f.vx) * 9;
+        if (g.solid(side, f.y - 22) || g.solid(side, f.y - 58)) f.vx = 0;
         else f.x = nx;
         if (f.vy < 0 && g.solid(f.x, f.y - TALL)) f.vy = 0; // bumped their head
         for (let d = Math.abs(f.vy * dt); d > 0; d--) {
@@ -535,8 +599,9 @@
         this.shots = this.shots.filter((s) => !s.dead);
       }
       this.moveSlabs(dt);
+      this.moveSodas(dt);
       this.moveFighters(dt);
-      const busy = this.shots.length || (this.state === "flying" && this.later.length) || this.slabs.length || this.crumble > 0 || this.fighters.some((f) => f.air);
+      const busy = this.shots.length || (this.state === "flying" && this.later.length) || this.slabs.length || this.sodas.some((b) => b.fuse || b.fell) || this.crumble > 0 || this.fighters.some((f) => f.air);
       if (this.state === "flying" && !busy) {
         this.state = "settling";
         this.wait = 1.15;
@@ -549,7 +614,7 @@
     endTurn() {
       const me = this.me, foe = this.fighters[1 - this.cur];
       if (me.life && foe.life) {
-        if (!this.hitNow.has(foe) && !this.hitNow.has(me)) this.say(foe, pickOf(T.CAST[foe.id].miss));
+        if (!this.healed && !this.hitNow.has(foe) && !this.hitNow.has(me)) this.say(foe, pickOf(T.CAST[foe.id].miss));
         return this.nextTurn(foe.i);
       }
       // Both down at once: whoever threw it lives with the consequences.
@@ -604,6 +669,9 @@
     }
     f.spot = spot;
 
+    const aid = f.throws.length - 1; // the refill is always last
+    if (f.ammo[aid] > 0 && f.life <= 40 && Math.random() < 0.35 + L.fancy * 0.5) return { pick: aid, angle: f.angle, power: f.power };
+
     const search = (pick) => {
       const t = f.throws[pick];
       let best = null;
@@ -611,16 +679,16 @@
         for (let power = 32; power <= 100; power += 4) {
           const { hit } = game.predict(f, t, angle, power, false);
           if (hit.type === "out") continue;
-          let d = hit.f === foe ? 0 : Math.hypot(hit.x - foe.x, hit.y - (foe.y - 50));
+          let d = hit.f === foe ? 0 : Math.hypot(hit.x - foe.x, hit.y - (foe.y - 42));
           if (t.kind === "roll" && hit.type === "ground" && Math.sign(foe.x - hit.x) === Math.sign(foe.x - f.x) && Math.abs(hit.y - foe.y) < 60) d *= 0.4;
-          if (Math.hypot(hit.x - f.x, hit.y - (f.y - 50)) < 150 + t.radius * 0.4) d += 500; // not near my own feet
+          if (Math.hypot(hit.x - f.x, hit.y - (f.y - 42)) < 150 + t.radius * 0.4) d += 500; // not near my own feet
           d += Math.random() * 14;
           if (!best || d < best.d) best = { d, angle, power, pick };
         }
       }
       return best;
     };
-    const extra = f.throws.map((_, i) => i).filter((i) => i && f.ammo[i] > 0);
+    const extra = f.throws.map((_, i) => i).filter((i) => i && i !== aid && f.ammo[i] > 0);
     const pick = extra.length && (f.ammo[0] <= 0 || Math.random() < L.fancy) ? pickOf(extra) : 0;
     let best = search(pick);
     if (pick && (!best || best.d > 90)) {

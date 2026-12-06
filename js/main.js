@@ -43,6 +43,8 @@
     say(t) { $("live").textContent = t; },
   }));
   game.assist = save.assist;
+  if (save.shake === undefined) save.shake = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  game.calm = !save.shake;
   sound.muted = save.muted;
 
   function hud() {
@@ -64,6 +66,11 @@
     set($("angle"), `${Math.round(f.angle)}°`);
     set($("power"), String(Math.round(f.power)));
     $("pfill").style.width = `${f.power}%`;
+    set($("fire"), w.kind === "heal" ? "Use" : "Throw");
+    const gust = Math.round(game.wind * 3), n3 = Math.abs(gust);
+    $("wind").dataset.n = n3;
+    $("wind").classList.toggle("left", gust < 0);
+    $("wind").setAttribute("aria-label", n3 ? `Wind: ${["", "light", "medium", "strong"][n3]}, blowing ${gust < 0 ? "left" : "right"}` : "No wind");
     bodyIs("wait", game.state !== "aiming");
     bodyIs("p2-turn", game.cur === 1);
   }
@@ -231,7 +238,7 @@
   function weapons() {
     if (game.state !== "aiming" || game.paused) return;
     const f = game.me, m = T.SHARED.length;
-    const cell = (w, i) => `<button type="button" data-n="${i}" aria-pressed="${i === f.pick}" ${f.ammo[i] > 0 ? "" : "disabled"}><i class="pic" style="${T.thingStyle(w.id)}"></i><span><b>${w.name}</b><small>${w.tip}</small></span><em>${f.ammo[i] === Infinity ? "∞" : `×${f.ammo[i]}`}</em></button>`;
+    const cell = (w, i) => `<button type="button" data-n="${i}" aria-pressed="${i === f.pick}" ${game.canUse(f, i) ? "" : "disabled"}><i class="pic" style="${T.thingStyle(w.id)}"></i><span><b>${w.name}</b><small>${w.tip}</small></span><em>${f.ammo[i] === Infinity ? "∞" : `×${f.ammo[i]}`}</em></button>`;
     const all = f.throws.map(cell);
     $("wgrid").innerHTML = `<div class="ws">${all.slice(0, m).join("")}</div><h3>Only ${f.name.replace("The", "the")} has these</h3><div class="ws sp">${all.slice(m).join("")}</div>`;
     game.held.clear();
@@ -256,10 +263,12 @@
   function options() {
     $("mute").textContent = save.muted ? "Sound off" : "Sound on";
     $("mute").setAttribute("aria-pressed", save.muted);
+    $("shake").innerHTML = ["Off", "On"].map((t, i) => `<button type="button" data-n="${i}" aria-pressed="${i === +save.shake}">${t}</button>`).join("");
     $("assist").innerHTML = TEXT.assist.map((t, i) => `<button type="button" data-n="${i}" aria-pressed="${i === save.assist}">${t}</button>`).join("");
   }
   const mute = () => { save.muted = !save.muted; sound.mute(save.muted); keep(); options(); };
   $("assist").onclick = (e) => { if (e.target.dataset.n) { game.assist = save.assist = +e.target.dataset.n; keep(); options(); } };
+  $("shake").onclick = (e) => { if (e.target.dataset.n) { save.shake = e.target.dataset.n === "1"; game.calm = !save.shake; keep(); options(); } };
   $("mute").onclick = mute;
   $("menu-close").onclick = () => { show(back); if (document.activeElement) document.activeElement.blur(); };
   $("menu-quit").onclick = home;

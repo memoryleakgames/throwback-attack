@@ -13,11 +13,11 @@
     i.onerror = () => { i.bad = true; delete coming[n]; done(); };
     i.src = `art/${n}.webp?v=${T.V}`;
   }))));
-  T.needArena = (id) => T.need(...["face", "core", "poster", "rubble"].map((k) => `${id}-${k}`));
+  T.needArena = (id) => T.need(...["face", "core", "poster", "rubble"].concat(T.ARENAS[id].land ? "fringe" : []).map((k) => `${id}-${k}`), ...(T.ARENAS[id].props || []).concat(T.ARENAS[id].land ? "yardstick" : []).map((p) => `prop-${p}`));
   const ok = (T.artOk = (n) => ART[n] && ART[n].complete && !ART[n].bad && ART[n].width > 0);
 
   // Order of the pictures in things.webp, 8 across. tools/pack.py reads this line.
-  const CELLS = "rock dodgeball boombox jack tapes tape rollerskate top clock yoyo board soda calendar chair mail poetry page boot pigeon discs disc monitor download gel teddy pyro bracelet phone order pizza medicine kickball stopwatch bricks brick stroller feelings vine soil fern hammer leak flatpack plank oil drop gong candle shoe foamroller watch".split(" ");
+  const CELLS = "rock dodgeball boombox jack tapes tape rollerskate top clock yoyo board soda calendar chair mail poetry page boot pigeon discs disc monitor download gel teddy pyro bracelet phone order pizza medicine kickball stopwatch bricks brick stroller feelings vine soil fern hammer leak flatpack plank oil drop gong candle shoe foamroller watch burrito eyeliner puffs tea dough icepack coffee nuggets mister ducttape juice energygel shaken".split(" ");
   // A throwable centred on 0,0, size = world px across its square
   T.drawThing = (c, id, size) => {
     const n = CELLS.indexOf(id);
@@ -25,7 +25,7 @@
   };
   T.thingStyle = (id) => {
     const n = CELLS.indexOf(id);
-    return `background:url(art/things.webp?v=${T.V}) ${((n % 8) * 100) / 7}% ${(Math.floor(n / 8) * 100) / 6}% / 800% 700%`;
+    return `background:url(art/things.webp?v=${T.V}) ${((n % 8) * 100) / 7}% ${(Math.floor(n / 8) * 100) / 7}% / 800% 800%`;
   };
 
   // kind = how it behaves (game.js). crater, radius, damage in world px and life points.
@@ -101,6 +101,22 @@
       { id: "watch", name: "Time to stand!", tip: "Buzzes after three seconds. Stand up or fly up.", kind: "timer", fuse: 3, lift: true, ammo: 1, size: 1.15, crater: 88, radius: 156, damage: 42, line: "You've been sitting for an hour!" },
     ],
   };
+  // Once a fight, instead of throwing: half your life back.
+  const refill = (id, name, tip, line) => ({ id, name, tip: `Heals 50. ${tip}`, line, kind: "heal", ammo: 1, radius: 0 });
+  T.REFILLS = {
+    skater: refill("burrito", "Microwave burrito", "Lava outside, ice inside.", "Ow. Cold. Ow. Hot. Ow."),
+    goth: refill("eyeliner", "Fresh eyeliner", "Reapplied. Restored.", "I can feel nothing again."),
+    dialup: refill("puffs", "Cheesy puffs", "The orange dust is the medicine.", "Don't touch my keyboard now."),
+    fifth: refill("tea", "Honey lemon tea", "Saves the voice for his one line.", "Mi mi mi. I'm back!"),
+    sleepover: refill("dough", "Raw cookie dough", "The label says not to. The label wasn't invited.", "Worth it. So worth it."),
+    gymteacher: refill("icepack", "Ice pack", "Fixes everything. Broken leg? Ice.", "Put some ice on it! I did!"),
+    remote: refill("coffee", "Third coffee", "It's 9:40 in the morning.", "I can hear colors."),
+    parent: refill("nuggets", "Leftover dino nuggets", "Off the kid's plate. Counts as dinner.", "This is the best meal I've had all week."),
+    plant: refill("mister", "Plant mister", "Humidity: good for the ferns, good for you.", "I'm thriving. Look, new growth!"),
+    homeowner: refill("ducttape", "Duct tape", "Holds the pipe. Holds the knee.", "That'll hold till spring."),
+    guru: refill("juice", "$19 green juice", "Tastes like a lawn. Priced like one.", "My cells are applauding."),
+    marathon: refill("energygel", "Energy goo", "Technically food.", "Salted watermelon! Disgusting! GO!"),
+  };
   T.TRAILS = {
     rock: "#dfe6ea", dodgeball: "#ff4a3d", boombox: "#8fd3ff", jack: "#ffd23f", tapes: "#ff8fc0", tape: "#ff8fc0", rollerskate: "#ff8fc0", top: "#4aa3ff",
     clock: "#ff4a3d", yoyo: "#4be07a", board: "#a98bff", soda: "#ff9a3c", calendar: "#4aa3ff", chair: "#9fb4c4", mail: "#ffffff",
@@ -108,7 +124,10 @@
     bracelet: "#c4ff2e", phone: "#ff8fc0", order: "#ffd04a", pizza: "#ffd04a", medicine: "#d99a60", kickball: "#ff8a2f", stopwatch: "#ff4a3d", bricks: "#ffcf1f", brick: "#ffcf1f", stroller: "#7fd0c4", feelings: "#ff4a3d",
     vine: "#6fd858", soil: "#b5835a", fern: "#6fd858", hammer: "#ff6a5a", leak: "#4fb8ff", flatpack: "#e6c48c", plank: "#e6c48c", oil: "#c79bff", drop: "#c79bff", gong: "#ffcf5a", candle: "#ffb0d0", shoe: "#ff5f9a", foamroller: "#4fd0ff", watch: "#57ff9a",
   };
-  T.weaponsFor = (id) => T.SHARED.concat(T.SPECIALS[id]);
+  T.weaponsFor = (id) => T.SHARED.concat(T.SPECIALS[id], T.REFILLS[id]);
+  // How much the wind moves things: nothing for these, double for those, normal for the rest.
+  const HEAVY = "boombox monitor medicine boot soil gong hammer rock".split(" "), LIGHT = "page poetry mail disc discs drop pizza calendar teddy vine order".split(" ");
+  T.drift = (id) => (HEAVY.includes(id) ? 0 : LIGHT.includes(id) ? 2 : 1);
 
   // ---- figures: 10 units tall, each part drawn in a 13-unit square with the feet 1 unit above the bottom
   const PARTS = { legs: 0, torso: 1, far: 2, arm: 3, ok: 4, hurt: 5, glee: 6 };
@@ -121,17 +140,21 @@
   T.partMiddle = (name) => MIDDLE[name];
 
   // Feet at 0,0, facing right. k = px per unit; aim = arm angle in radians, up is positive; nod tips the head.
-  T.drawFigure = (c, id, k, { mood = "ok", aim = 0, nod = 0, held = null } = {}) => {
-    part(c, id, "far", k);
-    part(c, id, "legs", k);
-    part(c, id, "torso", k);
+  T.drawFigure = (c, id, k, { mood = "ok", aim = 0, nod = 0, held = null, breath = 0, far = 0 } = {}) => { // breath lifts everything above the legs; far swings the other arm
     c.save();
-    c.translate(0, -6.3 * k);
+    c.translate(1.72 * k, -(5.2 + breath) * k);
+    c.rotate(-far);
+    part(c, id, "far", k, 1.72, 5.2);
+    c.restore();
+    part(c, id, "legs", k);
+    part(c, id, "torso", k, 0, -breath);
+    c.save();
+    c.translate(0, -(6.3 + breath * 1.3) * k);
     c.rotate(nod);
     part(c, id, mood, k, 0, 6.3);
     c.restore();
     c.save();
-    c.translate(T.SHOULDER_AT[0] * k, -T.SHOULDER_AT[1] * k);
+    c.translate(T.SHOULDER_AT[0] * k, -(T.SHOULDER_AT[1] + breath) * k);
     c.rotate(-aim);
     if (held) {
       c.save();
@@ -142,5 +165,31 @@
     }
     part(c, id, "arm", k, 0, 5.2);
     c.restore();
+  };
+
+  // ---- standing about. Everyone breathes and shifts their weight; every few seconds each does their own thing.
+  // p = 0 to 1 through the habit, t = seconds. up is in px, angles in radians, breath in figure units.
+  const bump = (p) => Math.sin(Math.min(1, Math.max(0, p)) * Math.PI), S = Math.sin;
+  const HABITS = {
+    skater: (p, t) => ({ up: Math.abs(S(p * 9.42)) * 11, lean: S(p * 18.8) * 0.12, arm: bump(p) * 0.9, far: bump(p) * 0.6 }), // tiny ollies
+    goth: (p) => ({ breath: p < 0.35 ? bump(p / 0.7) * 0.22 : -bump((p - 0.35) / 0.65) * 0.16, nod: p < 0.35 ? -0.1 * bump(p / 0.7) : bump((p - 0.35) / 0.65) * 0.36, arm: p > 0.35 ? -bump((p - 0.35) / 0.65) * 0.35 : 0 }), // a huge sigh
+    dialup: (p, t) => ({ arm: bump(p) * 1.0 + S(t * 26) * 0.12 * bump(p), far: bump(p) * 0.7 - S(t * 26) * 0.12 * bump(p), nod: bump(p) * 0.2 }), // typing
+    fifth: (p, t) => ({ lean: S(p * 25.1) * 0.16, arm: S(p * 12.6) > 0 ? 2.6 : 0.4, far: S(p * 12.6) > 0 ? 0.2 : 1.4, up: Math.abs(S(p * 25.1)) * 4 }), // the dance routine
+    sleepover: (p, t) => ({ up: Math.abs(S(p * 18.8)) * 13, arm: bump(p) * 2.4, far: bump(p) * 2, nod: S(t * 18) * 0.08 }), // excited
+    gymteacher: (p) => ({ breath: -Math.abs(S(p * 9.42)) * 0.75, arm: Math.abs(S(p * 9.42)) * 0.95, far: Math.abs(S(p * 9.42)) * 0.8 }), // squats
+    remote: (p, t) => (p < 0.78 ? { nod: p * p * 0.85, lean: p * 0.06, breath: -p * 0.1 } : { nod: -0.22 * bump((p - 0.78) / 0.22), up: bump((p - 0.78) / 0.15) * 6, arm: bump((p - 0.78) / 0.22) * 0.8 }), // nods off, jerks awake
+    parent: (p, t) => ({ lean: S(p * 18.8) * 0.13, nod: bump(p) * 0.16, arm: bump(p) * 0.55, far: bump(p) * 0.4 }), // rocks the baby
+    plant: (p, t) => ({ lean: bump(p) * 0.2, nod: bump(p) * 0.22 + S(t * 5) * 0.04, arm: bump(p) * 0.9 }), // leans in to check the soil
+    homeowner: (p) => ({ arm: p < 0.9 ? 0.9 + Math.abs(S(p * 14)) * 1.1 : 0, lean: Math.abs(S(p * 14)) * -0.05, nod: 0.1 }), // hammers the air
+    guru: (p) => ({ up: bump(p) * 20, arm: bump(p) * 2.5, far: bump(p) * 2.2, nod: -bump(p) * 0.12 }), // floats, slightly
+    marathon: (p, t) => ({ up: Math.abs(S(t * 13)) * 7, lean: S(t * 13) * 0.07, arm: 0.7 + S(t * 13) * 0.75, far: 0.5 - S(t * 13) * 0.6 }), // jogs on the spot
+  };
+  T.idle = (f, t, active, talking) => {
+    const base = { breath: S(t * 2.1) * 0.05, lean: S(t * 0.9) * 0.018 + (active ? S(t * 5) * 0.012 : 0), nod: S(t * 0.7) * S(t * 0.23) * 0.09, arm: S(t * 2.1) * 0.05, far: S(t * 2.1 + 1) * 0.05, up: 0 };
+    const long = 2.4, at = t % 7.5;
+    if (active || talking || at > long) return base; // busy
+    const h = HABITS[f.id](at / long, t), k = Math.min(1, at * 6, (long - at) * 6);
+    for (const n in h) base[n] += h[n] * k;
+    return base;
   };
 })();

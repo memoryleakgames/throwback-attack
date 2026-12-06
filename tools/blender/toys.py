@@ -3,7 +3,7 @@ blender -b --factory-startup --python tools/blender/toys.py -- outdir [names...]
 names: any character, "things" (shared weapons), "specials", or "rubble". The skater and the remote worker are here; the other ten are in cast.py."""
 import sys, os; sys.path.insert(0, os.path.dirname(__file__))
 from toykit import *
-from cast import CAST, specials
+from cast import CAST, specials, refills
 args = sys.argv[sys.argv.index("--") + 1:]; OUT = args[0]
 
 
@@ -106,7 +106,7 @@ def vis(root, on):
 
 
 YAW = 0.6
-CAST.update(skater=skater, remote=remote); ONLY = args[1:] or [*CAST, "things", "specials", "rubble"]
+CAST.update(skater=skater, remote=remote); ONLY = args[1:] or [*CAST, "things", "specials", "refills", "rubble"]
 for who in CAST:
     if who not in ONLY: continue
     # Parts: 13 x 13 units, feet at 1 unit from the bottom, 36 px a unit.
@@ -121,7 +121,7 @@ for who in CAST:
     d["legs"](e); d["torso"](e); d["head"](e, "ok"); arm_at(e, P(1.72, 5.2, 0), P(2.3, 3.95, 0.4), P(2.1, 3.5, 1.5), d["sleeve"], d["skin"], d["long"]); arm_at(e, P(-1.72, 5.2, 0), P(-2.75, 5.7, 0.2), P(-2.9, 7.2, 0.5), d["sleeve"], d["skin"], d["long"])
     q = empty(P(-2.9, 8.55, 0.6), (0, 0, -YAW), 0.95, e); {**things(), **specials()}[d["holds"]](q); shape("cyl", toy(d["base"]), P(0, -0.24, 0.3), (4.9, 4.9, 0.48), parent=e); render(f"{who}-hero")
 
-for n, f in {**(things() if "things" in ONLY else {}), **(specials() if "specials" in ONLY else {})}.items():
+for n, f in {**(things() if "things" in ONLY else {}), **(specials() if "specials" in ONLY else {}), **(refills() if "refills" in ONLY else {})}.items():
     start(3.3, 160, 160, 0, 0); e = empty(rot=(0.12, 0, 0.32)); f(e); bpy.context.scene.camera.location = (0, -30, 2.6); render("t-" + n)
 
 GRIT = dict(  # three rows of 8 broken lumps for each arena: what is inside, what was on top, what is underneath
