@@ -1,11 +1,11 @@
 # Throwback Attack
 
 Studio-wide rules (stack, look, palette, tone, git) are in `../CLAUDE.md`. This file adds game-specific detail.
-Meant for repo `memoryleakgames/throwback-attack`, served from `main` at https://memoryleakgames.com/throwback-attack/,
+Repo `memoryleakgames/throwback-attack`, served from `main` at https://memoryleakgames.com/throwback-attack/,
 so pushing to `main` publishes: ask first. `DESIGN.md` summarises the approved design; change it when the rules change.
 A separate game from Block Lobbers: never change that repo from here.
 
-**Status (6 Dec 2026):** complete but not published, waiting for the owner's OK. New landscapes in all six playsets and boxed figures
+**Status (6 Dec 2026):** live. New landscapes in all six playsets and boxed figures
 on the picker are in. No walking, crates or replays (owner). An earlier paper-craft version is commit `64290ef`.
 
 ## Layout

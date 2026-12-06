@@ -1,4 +1,4 @@
-"""A lumpy material for earth, concrete and clay. Used by ground.py and land.py."""
+"""A lumpy material for earth, concrete and clay. Used by land.py and sets.py."""
 from kit import *
 
 
