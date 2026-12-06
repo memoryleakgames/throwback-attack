@@ -193,24 +193,35 @@
   $("report-quit").onclick = home;
   $("report-new").onclick = () => startRun();
 
-  // ---- choosing a figure: a shelf of small packs and one big one
+  // ---- choosing a figure: boxed figures on two shop shelves, and the one you're holding
   let picking = null; // { title, key, go, back, done }
+  const pic = (id, kind) => `art/${id}-${kind}.webp?v=${T.V}`;
   function pick(p) { picking = p; packs(); show("pick"); }
   function packs() {
     const id = save[picking.key], c = CAST[id];
-    const mini = (i) => `<button type="button" class="mini ${CAST[i].era}" data-id="${i}" aria-pressed="${i === id}" aria-label="${CAST[i].name}">${hero(i)}</button>`;
-    const row = (era, label) => `<div class="row"><b class="era">${label}</b>${IDS.filter((i) => CAST[i].era === era).map(mini).join("")}</div>`;
+    const mini = (i) => `<button type="button" class="mini" data-id="${i}" aria-label="${CAST[i].name}"><img src="${pic(i, "mini")}" alt=""><i>${TEXT.prices[i]}</i></button>`;
+    const row = (era, label) => `<div class="row ${era}"><b class="era">${label}</b>${IDS.filter((i) => CAST[i].era === era).map(mini).join("")}</div>`;
     if (!$("packs").childElementCount) $("packs").innerHTML = row("then", "Then") + row("now", "Now");
     for (const b of $("packs").querySelectorAll(".mini")) b.setAttribute("aria-pressed", b.dataset.id === id);
-    $("pack").className = `pack ${c.era}`;
-    $("pack").innerHTML = `<span class="hook"></span><strong>${c.name}</strong><span class="blister">${hero(id)}</span>
-      <span class="bio">${c.bio}</span><span class="with">${T.SPECIALS[id].map((w) => `<span><i style="${T.thingStyle(w.id)}"></i>${w.name}</span>`).join("")}</span><span class="perks">${c.pack.map((q) => `<span>${q}</span>`).join("")}</span>`;
+    $("pack").className = "pack";
+    $("pack").innerHTML = `<img src="${pic(id, "box")}" style="background-image:url(${pic(id, "mini")})" alt="${c.name}, boxed. ${c.pack.join(". ")}."><span class="pop">${hero(id)}</span>`;
+    $("pick-n").textContent = c.name;
+    $("pick-b").textContent = c.bio;
+    $("pick-w").innerHTML = T.SPECIALS[id].concat(T.REFILLS[id]).map((w) => `<li>${w.name}</li>`).join("");
     $("pick-t").textContent = picking.title;
     $("pick-go").textContent = picking.go;
   }
   $("packs").onclick = (e) => { const b = e.target.closest(".mini"); if (b) { save[picking.key] = b.dataset.id; sound.clack(); packs(); } };
   $("pick-any").onclick = () => { save[picking.key] = T.pickOf(IDS.filter((i) => i !== save[picking.key] && i !== (picking.key === "foe" && save.pick))); sound.clack(); packs(); };
-  $("pick-go").onclick = () => { keep(); sound.pick(); picking.done(); };
+  $("pick-go").onclick = () => { // out of the box, then on
+    if ($("pack").classList.contains("open")) return;
+    const p = picking;
+    keep();
+    sound.pick();
+    $("pack").classList.add("open");
+    $("pack").classList.toggle("calm", !save.shake);
+    setTimeout(() => { if (screen === "pick" && picking === p && $("pack").classList.contains("open")) p.done(); }, 780);
+  };
   $("pick-back").onclick = () => picking.back();
 
   const startRun = () => { mode = "run"; pick({ title: "Pick your figure", key: "pick", go: "Let's go", back: home, done: () => newRun(save.pick) }); };
@@ -328,6 +339,7 @@
     setInterval(() => { $("fps").textContent = `${Math.round(1 / (game.avg || 1))} fps, ${game.canvas.width}px${game.lite ? ", lite" : ""}`; }, 400);
   }
 
+  game.hud = document.querySelector(".hud-bottom");
   fit(); // first, so the ground is painted at the right detail
   show("title");
   const opening = save.run ? save.run.arenas[save.run.n] : T.pickOf(PLACES);

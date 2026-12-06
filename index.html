@@ -21,7 +21,7 @@
   <meta property="og:image" content="https://memoryleakgames.com/throwback-attack/images/social-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Throwback Attack: action figures blowing up a food court playset.">
+  <meta property="og:image:alt" content="Throwback Attack: two boxed action figures, one loud and one tasteful, with a food court playset blowing up between them.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Throwback Attack">
   <meta name="twitter:description" content="The past and the present finally throw things at each other.">
@@ -30,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=20">
+  <link rel="stylesheet" href="css/styles.css?v=24">
 </head>
 <body class="on-menu on-title">
   <canvas id="game" role="img" aria-label="Throwback Attack: two action figures on breakable ground in front of a poster"></canvas>
@@ -82,14 +82,16 @@
   </section>
 
   <section class="screen" id="s-pick" hidden>
-    <div class="shelf">
+    <div class="aisle">
       <div class="packs" id="packs" role="group" aria-label="Figures"></div>
       <div id="pack" class="pack" aria-live="polite"></div>
       <div class="card side">
-        <h2 id="pick-t"></h2>
+        <p class="kicker" id="pick-t"></p>
+        <h2 id="pick-n"></h2>
+        <p id="pick-b"></p>
+        <ul id="pick-w" aria-label="Comes with"></ul>
         <button type="button" class="btn primary" id="pick-go"></button>
-        <button type="button" class="btn small" id="pick-any">Surprise me</button>
-        <button type="button" class="btn small" id="pick-back">Back</button>
+        <div class="pair"><button type="button" class="btn small" id="pick-any">Random</button><button type="button" class="btn small" id="pick-back">Back</button></div>
       </div>
     </div>
   </section>
@@ -160,19 +162,19 @@
   </section>
   <div id="turn-phone"><div class="card"><h2>Turn your phone sideways</h2><p>These playsets are wider than that.</p></div></div>
 
-  <script>window.TA = { V: 20 };</script>
-  <script src="js/arenas.js?v=20"></script>
-  <script src="js/writing.js?v=20"></script>
-  <script src="js/audio.js?v=20"></script>
-  <script src="js/toys.js?v=20"></script>
-  <script src="js/props.js?v=20"></script>
-  <script src="js/land.js?v=20"></script>
-  <script src="js/terrain.js?v=20"></script>
-  <script src="js/game.js?v=20"></script>
-  <script src="js/fx.js?v=20"></script>
-  <script src="js/render.js?v=20"></script>
-  <script src="js/card.js?v=20"></script>
-  <script src="js/main.js?v=20"></script>
+  <script>window.TA = { V: 24 };</script>
+  <script src="js/arenas.js?v=24"></script>
+  <script src="js/writing.js?v=24"></script>
+  <script src="js/audio.js?v=24"></script>
+  <script src="js/toys.js?v=24"></script>
+  <script src="js/props.js?v=24"></script>
+  <script src="js/land.js?v=24"></script>
+  <script src="js/terrain.js?v=24"></script>
+  <script src="js/game.js?v=24"></script>
+  <script src="js/fx.js?v=24"></script>
+  <script src="js/render.js?v=24"></script>
+  <script src="js/card.js?v=24"></script>
+  <script src="js/main.js?v=24"></script>
   <script src="https://memoryleakgames.com/brand/arcade-bar.js" data-mode="corner" data-corner="top-left" defer></script>
   <script src="https://memoryleakgames.com/brand/home-screen-tip.js" defer></script>
   <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4a791e67596e4e0abd8a92e2fd5c1e85"}'></script>

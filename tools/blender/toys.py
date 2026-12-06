@@ -1,6 +1,6 @@
 """Action figures (in loose parts, so they can aim and fall apart), throwables and rubble.
 blender -b --factory-startup --python tools/blender/toys.py -- outdir [names...]
-names: any character, "things" (shared weapons), "specials", or "rubble". The skater and the remote worker are here; the other ten are in cast.py."""
+names: any character, "things" (shared weapons), "specials", "refills", "rubble", "boxes" or one box ("box-skater"). The skater and the remote worker are here; the other ten are in cast.py."""
 import sys, os; sys.path.insert(0, os.path.dirname(__file__))
 from toykit import *
 from cast import CAST, specials, refills
@@ -137,3 +137,10 @@ if "rubble" in ONLY:
                 b = bmesh.new(); [b.verts.new((R.uniform(-1, 1), R.uniform(-1, 1), R.uniform(-0.8, 0.8))) for _ in range(11)]; bmesh.ops.convex_hull(b, input=b.verts); me = bpy.data.meshes.new("l"); b.to_mesh(me); me.materials.append(mat(cols[i % 3], 0.9 if row != 1 else 0.35))
                 o = put(me, (-7 + i * 2, 0, 2 - row * 2), 0.72, (R.uniform(0, 6), R.uniform(0, 6), R.uniform(0, 6))); sub = o.modifiers.new("s", "SUBSURF"); sub.subdivision_type = "SIMPLE"; sub.levels = sub.render_levels = 4; t = bpy.data.textures.new("n", "CLOUDS"); t.noise_scale = 0.35; t.noise_depth = 4; dm = o.modifiers.new("d", "DISPLACE"); dm.texture = t; dm.strength = 0.28
         render("rubble-" + place)
+
+# Toy boxes. Their words and accessories come from boxes.json, which tools/boxes.js writes from the game's own text.
+for who in CAST:
+    if "boxes" not in ONLY and "box-" + who not in ONLY: continue
+    import json, boxes
+    info = json.load(open(os.path.join(OUT, "boxes.json"), encoding="utf8"))[who]
+    boxes.box(who, lambda: ({**things(), **specials(), **refills()}, CAST[who]()), info); render("box-" + who)

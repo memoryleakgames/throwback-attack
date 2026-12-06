@@ -11,6 +11,7 @@ for who in "skater goth dialup fifth sleepover gymteacher remote parent plant ho
     o = Image.new("RGBA", (312 * 7, 312))
     for i, p in enumerate(("legs", "torso", "far", "arm", "head-ok", "head-hurt", "head-glee")): o.paste(op(f"toys/{who}-{p}.png").resize((312, 312), R), (i * 312, 0))
     save(o, who); h = op(f"toys/{who}-hero.png"); save(h.crop(h.getbbox()).resize([round(v * 0.62) for v in h.crop(h.getbbox()).size], R), who + "-hero")
+    b = op(f"toys/box-{who}.png"); b = b.crop(b.getbbox()); save(b.resize((round(b.width * 900 / b.height), 900), R), who + "-box", 84); save(b.resize((round(b.width * 320 / b.height), 320), R), who + "-mini", 84)
 o = Image.new("RGBA", (1280, 1280))
 for i, t in enumerate(js("toys.js").split('CELLS = "')[1].split('"')[0].split()): o.paste(op(f"toys/t-{t}.png"), (i % 8 * 160, i // 8 * 160))
 save(o, "things", 90)

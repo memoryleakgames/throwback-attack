@@ -4,36 +4,33 @@
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>body{margin:0;font-family:Rubik,sans-serif}canvas{display:block}</style></head><body><canvas id="c"></canvas>
 <script>window.TA = { V: 0 };</script>
-<script src="js/arenas.js"></script><script src="js/writing.js"></script><script src="js/audio.js"></script><script src="js/toys.js"></script><script src="js/terrain.js"></script>
+<script src="js/arenas.js"></script><script src="js/writing.js"></script><script src="js/audio.js"></script><script src="js/toys.js"></script><script src="js/props.js"></script><script src="js/land.js"></script><script src="js/terrain.js"></script>
 <script>
 const T = TA, cv = document.getElementById("c"), c = cv.getContext("2d"), tall = location.search === "?shot" ? 675 : 630;
 Math.random = ((n) => () => (n = (n * 16807) % 2147483647) / 2147483647)(11); // the same holes every time
-Promise.all([T.needArena("mall"), T.need("things", "fire", "skater", "remote", "goth", "homeowner"), ...["800", "600"].map((w) => document.fonts.load(`${w} 40px Rubik`).catch(() => 0))]).then(() => {
+Promise.all([T.needArena("mall"), T.need("things", "fire", "skater-box", "remote-box"), ...["800", "600"].map((w) => document.fonts.load(`${w} 40px Rubik`).catch(() => 0))]).then(() => {
   cv.width = 1200; cv.height = tall;
   const p = T.art["mall-poster"];
   c.filter = "brightness(1.25)"; c.drawImage(p, -30, -30, 1260, 1260 * p.height / p.width); c.filter = "none";
-  const g = new T.Terrain("mall", 1.5);
-  for (const [x, y, r] of [[560, 700, 62], [700, 560, 60], [840, 716, 84], [960, 730, 50], [330, 480, 34]]) g.blast(x, y, r);
+  T.ARENAS.mall.land = ["terraces"]; T.ARENAS.mall.props = ["pretzel"];
+  const g = new T.Terrain("mall", 1.5, T.makeLand(T.ARENAS.mall));
+  for (const [x, y, r] of [[700, 720, 70], [860, 700, 84], [980, 640, 50]]) g.blast(x, y, r);
   g.loosen();
-  const k = 0.75, top = tall - 900 * k + 60;
+  const k = 0.75, top = tall - 900 * k + 40;
   c.setTransform(k, 0, 0, k, 0, top);
   c.drawImage(g.pic.canvas, 0, 0, 1600, 900);
-  const fig = (id, x, y, u, face, o) => { c.save(); c.translate(x, y); c.scale(face, 1); T.drawFigure(c, id, u, o); c.restore(); };
   const thing = (id, x, y, s, r, col) => {
     c.save(); c.translate(x, y); c.rotate(r);
     const q = c.createLinearGradient(-s * 2.4, 0, 0, 0); q.addColorStop(0, col + "00"); q.addColorStop(1, col + "d0"); c.fillStyle = q;
     c.beginPath(); c.moveTo(-s * 2.4, 0); c.lineTo(0, -s * 0.24); c.lineTo(0, s * 0.24); c.fill();
     c.rotate(-r); T.drawThing(c, id, s); c.restore();
   };
-  fig("goth", 120, 464, 17, 1, { aim: 2, mood: "ok", held: (q) => T.drawThing(q, "poetry", 78) });
-  fig("homeowner", 1500, 396, 17, -1, { aim: 2, mood: "ok", held: (q) => T.drawThing(q, "hammer", 84) });
-  c.drawImage(T.art.fire, 1 * 256, 256, 256, 256, 430, 90, 800, 800);
-  fig("skater", 430, 690, 25, 1, { aim: 0.5, mood: "glee" });
-  fig("remote", 1200, 690, 25, -1, { aim: 2.6, mood: "hurt" });
-  thing("board", 720, 330, 130, -0.35, "#a98bff"); thing("calendar", 950, 420, 100, 3.3, "#4aa3ff"); thing("rock", 560, 400, 80, 0.25, "#ffffff");
+  c.drawImage(T.art.fire, 4 * 256, 0, 256, 256, 370, 90, 860, 860);
+  thing("board", 690, 500, 190, -0.3, "#a98bff"); thing("calendar", 930, 590, 150, 3.4, "#4aa3ff"); thing("soda", 650, 680, 120, -0.1, "#ff9a3c");
   c.setTransform(1, 0, 0, 1, 0, 0);
+  for (const [id, x, r] of [["skater", 190, -0.07], ["remote", 1010, 0.06]]) { const b = T.art[`${id}-box`], h = 470; c.save(); c.translate(x, tall - 225); c.rotate(r); c.shadowColor = "rgba(0,0,0,.5)"; c.shadowBlur = 26; c.shadowOffsetY = 10; c.drawImage(b, -h * 0.348, -h / 2, h * 0.695, h); c.restore(); }
   const box = (x, y, w, h, col) => { c.fillStyle = "#000"; c.fillRect(x + 9, y + 9, w, h); c.fillStyle = col; c.fillRect(x, y, w, h); c.lineWidth = 6; c.strokeRect(x, y, w, h); };
-  c.textAlign = "center"; c.save(); c.translate(600, 108); c.rotate(-0.02);
+  c.textAlign = "center"; c.save(); c.translate(600, 92); c.rotate(-0.02);
   box(-400, -70, 800, 140, "#faf7f0"); c.fillStyle = "#1e2328"; c.font = "800 78px Rubik"; c.fillText("Throwback Attack", 0, 8);
   c.font = "600 25px Rubik"; c.fillText("The past and the present finally throw things at each other.", 0, 48); c.restore();
 });

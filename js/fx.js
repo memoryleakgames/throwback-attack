@@ -98,9 +98,20 @@
       }
     },
 
-    // The camera pulls back to keep high throws in view.
+    // The camera pulls back to keep high throws in view, and slides up so nobody in a deep hole is behind the controls.
     ease(dt) {
-      let want = 1;
+      let want = 1, rise = 0;
+      const hud = this.hud, up = this.fighters.filter((f) => f.life > 0);
+      if (hud && hud.offsetHeight && up.length) {
+        const h = innerHeight, bar = h - hud.offsetTop + 8, half = hud.offsetWidth / 2 + 24;
+        const low = Math.max(0, ...up.filter((f) => Math.abs(f.x - W / 2) * this.css < half).map((f) => f.y));
+        if ((H - low) * this.css < bar) {
+          const high = Math.min(...up.map((f) => f.y)) - T.TALL - 12;
+          want = Math.min(1, (h - 54 - bar) / ((low - high) * this.css));
+          rise = Math.max(0, bar - (H - low) * this.css * want);
+        }
+      }
+      this.rise += (rise - this.rise) * Math.min(1, dt * 5);
       for (const s of this.shots) if (!s.small) want = Math.min(want, this.fit(s.x, s.y));
       want = clamp(want, 0.46, 1);
       this.zoom += (want - this.zoom) * Math.min(1, dt * (want < this.zoom ? 6 : 1.8));

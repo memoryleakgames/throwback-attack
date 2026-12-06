@@ -44,6 +44,7 @@
       this.clear();
       this.time = this.acc = this.shake = this.flash = this.slow = 0;
       this.zoom = 1;
+      this.rise = 0; // css px the world is lifted by
       this.slowFrames = 0;
       this.last = performance.now();
       const loop = (now) => { this.frame(now); requestAnimationFrame(loop); };

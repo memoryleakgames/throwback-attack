@@ -200,6 +200,7 @@
   ];
 
   T.TEXT = {
+    prices: { skater: "$4.99", goth: "$4.99", dialup: "$5.99", fifth: "$1 each", sleepover: "$4.99", gymteacher: "99¢", remote: "$64", parent: "$72", plant: "$58", homeowner: "$410K", guru: "$240", marathon: "$139" },
     levels: [["Dial-up", "Wild throws. Slow to learn."], ["Cable", "Finds you by about the third throw."], ["Fiber", "Two throws, then start worrying."]],
     assist: ["Short", "Medium", "Long"],
     between: ["One down. Your shoulder will mention this tomorrow.", "Two down. Hydrate. You're not seventeen.", "Three down. That's more exercise than most of January.", "Four down. One left. Stretch first. Seriously."],

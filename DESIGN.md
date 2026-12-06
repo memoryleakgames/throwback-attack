@@ -7,7 +7,9 @@ same day after the owner played it.
 - **Look:** characters are action figures of their persona. Backdrops are detailed fold-out playset posters. The
   destruction is realistic on purpose: the clash is the joke.
 - **Weapons:** eight that everyone shares, plus three specials and one health refill (50 life, once a fight) each.
-- **World:** wind, and shaken soda bottles that go off when hit. The backyard is a new landscape every fight.
+- **World:** wind, and shaken soda bottles that go off when hit. Every fight gets a new landscape: hills, quilts, half-pipes, steps or
+  cubicles, with giant things half buried in it. It need not match the poster.
+- **Choosing a figure:** a toy shop shelf. Then boxes are loud and cheap; Now boxes are tasteful and cost more.
 - **Interface:** like Block Lobbers: life cards at the top, one control bar at the bottom, a weapon menu.
 - **Talk:** quips in speech bubbles all fight long. A beaten figure falls to bits and its head gets the last word.
 - **Figures:** Then: Skater, Mall Goth, Dial-Up Kid, Fifth Member, Sleepover Host, Gym Teacher. Now: Remote Worker,

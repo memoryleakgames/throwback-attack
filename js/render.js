@@ -22,11 +22,11 @@
     // How far out the camera must be to see a point
     fit(x, y) {
       const h = this.canvas.height / this.d, w = this.canvas.width / this.d;
-      return Math.min((h - 70) / ((H - y + 40) * this.css), (w / 2 - 20) / (Math.abs(x - W / 2) * this.css + 1));
+      return Math.min((h - 70 - this.rise) / ((H - y + 40) * this.css), (w / 2 - 20) / (Math.abs(x - W / 2) * this.css + 1));
     },
     toScreen(x, y) {
       const k = this.css * this.zoom;
-      return [this.canvas.width / this.d / 2 + (x - W / 2) * k, this.canvas.height / this.d + (y - H) * k];
+      return [this.canvas.width / this.d / 2 + (x - W / 2) * k, this.canvas.height / this.d - this.rise + (y - H) * k];
     },
 
     render() {
@@ -58,14 +58,14 @@
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.drawImage(this.poster, -cw * 0.03 + jx * 0.3, -ch * 0.03 + jy * 0.3);
       const k = this.css * this.zoom * d;
-      c.setTransform(k, 0, 0, k, cw / 2 - (W / 2) * k + jx * this.css, ch - H * k + jy * this.css);
+      c.setTransform(k, 0, 0, k, cw / 2 - (W / 2) * k + jx * this.css, ch - this.rise * d - H * k + jy * this.css);
 
       this.drawWind(c);
       c.lineWidth = 2;
       c.strokeStyle = "rgba(255,255,255,.75)";
       for (const [x, y] of this.ground.strings) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, -1200); c.stroke(); }
       c.fillStyle = "#2a1a12"; // under the block, so a shake never shows a gap
-      c.fillRect(0, H - 6, W, 40);
+      c.fillRect(0, H - 6, W, 40 + this.rise / this.css / this.zoom);
       c.drawImage(this.ground.pic.canvas, 0, 0, W, H);
       for (const b of this.slabs) {
         c.save();
