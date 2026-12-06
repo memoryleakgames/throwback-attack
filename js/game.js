@@ -66,7 +66,7 @@
     setArena(id) {
       this.arenaId = id;
       this.arena = T.ARENAS[id];
-      this.land = this.arena.land ? T.makeLand(this.arena) : null;
+      this.land = T.makeLand(this.arena);
       this.ground = new T.Terrain(id, this.detail || 1, this.land);
       this.aimKey = this.poster = null;
     }
@@ -76,9 +76,9 @@
       this.setArena(arenaId);
       this.clear();
       this.fighters = sides.map((s, i) => {
-        const at = this.land ? [this.land.spawns[i][0], this.land.spawns[i][1] - 20] : pickOf(this.arena.spawns[i]), x = at[0] + (this.land ? 0 : rand(-35, 35));
+        const [x, y] = this.land.spawns[i];
         return {
-          i, id: s.id, name: s.name, cpu: s.cpu, x, y: this.ground.floor(x, at[1]), vx: 0, vy: 0, air: false, peak: 0,
+          i, id: s.id, name: s.name, cpu: s.cpu, x, y: this.ground.floor(x, y - 20), vx: 0, vy: 0, air: false, peak: 0,
           life: LIFE, angle: 45, power: 60, pick: 0, throws: T.weaponsFor(s.id), ammo: T.weaponsFor(s.id).map((t) => t.ammo),
           path: null, mood: "ok", moodT: 0, hop: 0, stats: { throws: 0, hits: 0, self: 0 },
         };

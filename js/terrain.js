@@ -10,50 +10,32 @@
   const rand = (a, b) => a + Math.random() * (b - a);
 
   T.Terrain = class {
-    constructor(id, scale, land) { // land = a made-up landscape from js/land.js, if this arena has them
-      const arena = T.ARENAS[id];
+    constructor(id, scale, land) { // land = from T.makeLand
       this.k = scale;
-      this.grid = new Uint8Array(GW * GH);
+      this.grid = land.grid.slice();
+      this.strings = land.strings;
       this.version = 0;
-      this.strings = land ? land.strings : [];
-      if (land) this.grid.set(land.grid);
-      else {
-        for (const [x, y, w] of arena.ground) this.fill(x, y, w, H - y);
-        for (const [x, y, w] of arena.slabs) this.fill(x, y, w, 48);
-        for (const [x, y, h] of arena.pillars) this.fill(x, y, 36, h);
-      }
-      const layer = (pic, shade) => {
+      const layer = () => {
         const el = document.createElement("canvas"), c = el.getContext("2d");
         el.width = W * scale;
         el.height = H * scale;
         c.scale(scale, scale);
-        if (pic && T.artOk(pic)) c.drawImage(T.art[pic], 0, 0, W, H);
-        if (shade) { c.globalCompositeOperation = "source-atop"; c.fillStyle = shade; c.fillRect(0, 0, W, H); c.globalCompositeOperation = "source-over"; }
         return c;
       };
-      if (land) {
-        this.core = layer();
-        this.face = layer();
-        T.paintLand(id, land, this.face, this.core);
-        this.far = layer();
-        this.far.drawImage(this.core.canvas, 0, 0, W, H);
-        this.far.globalCompositeOperation = "source-atop";
-        this.far.fillStyle = "rgba(22,12,10,.5)";
-        this.far.fillRect(0, 0, W, H);
-        this.far.globalCompositeOperation = "source-over";
-      } else {
-        this.far = layer(`${id}-core`, "rgba(22,12,10,.5)");
-        this.core = layer(`${id}-core`);
-        this.face = layer(`${id}-face`);
-      }
+      this.core = layer();
+      this.face = layer();
+      T.paintLand(id, land, this.face, this.core);
+      this.far = layer();
+      this.far.drawImage(this.core.canvas, 0, 0, W, H);
+      this.far.globalCompositeOperation = "source-atop";
+      this.far.fillStyle = "rgba(22,12,10,.5)";
+      this.far.fillRect(0, 0, W, H);
+      this.far.globalCompositeOperation = "source-over";
       this.litter = layer();
       this.pic = layer();
       this.flatten(0, 0, W, H);
     }
 
-    fill(x, y, w, h) {
-      for (let j = y / C; j < (y + h) / C; j++) this.grid.fill(1, j * GW + x / C, j * GW + (x + w) / C);
-    }
     solid(x, y) {
       if (x < 0 || x >= W || y < 0 || y >= H) return false;
       return this.grid[((y / C) | 0) * GW + ((x / C) | 0)] === 1;

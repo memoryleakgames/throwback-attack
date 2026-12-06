@@ -1,6 +1,7 @@
 """Art for generated landscapes (js/land.js cuts the shapes): a wall of earth, the same wall broken open, the fringe
 that grows on top, and big things half buried in it. Props are drawn 2px to 1 world px.
-blender -b --factory-startup --python tools/blender/land.py -- outdir [wall core fringe props]"""
+The yard is here; the other five are in sets.py. Every arena gets NAME-face, NAME-core and NAME-fringe (clumps, or a strip that runs along edges).
+blender -b --factory-startup --python tools/blender/land.py -- outdir [wall core fringe props, or other arenas by name]"""
 import sys, os; sys.path.insert(0, os.path.dirname(__file__))
 from toykit import *
 from cast import curve
@@ -72,8 +73,14 @@ def yardstick():
     rb(rough_mat("w", ["#d6a85c", "#e8c27a", "#f2d698"], 1.2, 0.01, stretch=6), (3.1, 0, 0.17), (6.1, 0.2, 0.32), 0.03); [rb(mat("#2a1c10"), (0.2 + i * 0.16, -0.1, 0.31 - (0.06 if i % 4 == 0 else 0.035)), (0.018, 0.02, 0.12 if i % 4 == 0 else 0.07), 0.002) for i in range(37)]; [text(str(i + 1), mat("#2a1c10"), (0.84 + i * 0.64, -0.11, 0.12), 0.15, font="treb", depth=0.002) for i in range(9)]; return 620, 36
 
 
-if not ONLY or "wall" in ONLY: wall(False)
-if not ONLY or "core" in ONLY: wall(True)
-if not ONLY or "fringe" in ONLY: fringe()
-if not ONLY or "props" in ONLY:
-    for f in (gnome, pot, sneaker, can, tennis, yardstick): reset(); w, h = f(); shot("prop-" + f.__name__, w, h, 2)
+if __name__ == "__main__":
+    from sets import SETS
+    if not ONLY or "wall" in ONLY: wall(False)
+    if not ONLY or "core" in ONLY: wall(True)
+    if not ONLY or "fringe" in ONLY: fringe()
+    if not ONLY or "props" in ONLY:
+        for f in (gnome, pot, sneaker, can, tennis, yardstick): reset(); w, h = f(); shot("prop-" + f.__name__, w, h, 2)
+    for n, (face, core, strip, props) in SETS.items():
+        if ONLY and n not in ONLY: continue
+        reset(); R.seed(3); face(); shot(n + "-face", 1600, 900, 1.5); reset(); R.seed(4); core(); shot(n + "-core", 1600, 900, 1); reset(); R.seed(5); strip(); shot(n + "-fringe", 512, 48, 2)
+        for f in props: reset(); R.seed(6); w, h = f(); shot("prop-" + f.__name__, w, h, 2)

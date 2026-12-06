@@ -125,9 +125,9 @@ for n, f in {**(things() if "things" in ONLY else {}), **(specials() if "special
     start(3.3, 160, 160, 0, 0); e = empty(rot=(0.12, 0, 0.32)); f(e); bpy.context.scene.camera.location = (0, -30, 2.6); render("t-" + n)
 
 GRIT = dict(  # three rows of 8 broken lumps for each arena: what is inside, what was on top, what is underneath
-    mall=(["#b5aea4", "#a39b90", "#c4beb3"], ["#d32637", "#efe4cc", "#b5aea4"], ["#7a5236", "#5d3b26", "#9a8a78"]), bedroom=(["#c08a50", "#e6bd84", "#f0ead8"], ["#d84c34", "#7fccd6", "#b87840"], ["#f9ccd9", "#ffe6ec", "#eeb0c4"]),
+    mall=(["#b5aea4", "#a39b90", "#c4beb3"], ["#d32637", "#efe4cc", "#e6dac8"], ["#b5aea4", "#e6dac8", "#8f877d"]), bedroom=(["#f4eaec", "#ffffff", "#e6d4dc"], ["#ff8fb8", "#7fd0e8", "#ffd45f"], ["#f4eaec", "#a98be8", "#ffffff"]),
     yard=(["#8a5e38", "#c98a48", "#6f4726"], ["#4f9a38", "#6cb848", "#8a5e38"], ["#7a5236", "#5d3b26", "#9a8a78"]), rink=(["#8a78ac", "#54349a", "#b9a8d4"], ["#ff3d9a", "#25c6f0", "#ffd23f"], ["#3a2272", "#5c4480", "#281654"]),
-    gym=(["#b5aea4", "#f2e4be", "#c4beb3"], ["#e0a860", "#2f62b8", "#d42c24"], ["#667388", "#8592a6", "#4a5568"]), office=(["#c8cdd2", "#e8ebee", "#a8aeb4"], ["#4a6478", "#f2efe8", "#ff7a3a"], ["#767c86", "#949aa4", "#5a5f68"]))
+    gym=(["#b5aea4", "#f2e4be", "#c4beb3"], ["#e0a860", "#2f62b8", "#d42c24"], ["#b5aea4", "#e8d8ae", "#c4beb3"]), office=(["#f8f5ec", "#e8e2d0", "#ffffff"], ["#3f7296", "#e8c27a", "#e0564a"], ["#f8f5ec", "#d6dce2", "#ffe14a"]))
 if "rubble" in ONLY:
     import bmesh
     for place, rows in GRIT.items():

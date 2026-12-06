@@ -13,7 +13,7 @@
     i.onerror = () => { i.bad = true; delete coming[n]; done(); };
     i.src = `art/${n}.webp?v=${T.V}`;
   }))));
-  T.needArena = (id) => T.need(...["face", "core", "poster", "rubble"].concat(T.ARENAS[id].land ? "fringe" : []).map((k) => `${id}-${k}`), ...(T.ARENAS[id].props || []).concat(T.ARENAS[id].land ? "yardstick" : []).map((p) => `prop-${p}`));
+  T.needArena = (id) => T.need(...["face", "core", "poster", "rubble", "fringe"].map((k) => `${id}-${k}`), ...T.ARENAS[id].props.concat(id === "yard" ? "yardstick" : []).map((p) => `prop-${p}`));
   const ok = (T.artOk = (n) => ART[n] && ART[n].complete && !ART[n].bad && ART[n].width > 0);
 
   // Order of the pictures in things.webp, 8 across. tools/pack.py reads this line.

@@ -1,5 +1,5 @@
-// Landscapes made up for each fight: hills, cliffs, caves, islands on strings and big things half buried.
-// T.makeLand fills the 2px grid; T.paintLand draws what the grid says. Arenas with "land" in js/arenas.js use this.
+// Landscapes made up for each fight: hills, ramps or blocks, with holes, islands on strings and big things half buried.
+// T.makeLand fills the 2px grid; T.paintLand draws what the grid says.
 (function () {
   "use strict";
   const T = window.TA;
@@ -15,8 +15,33 @@
     return (x) => { const t = x / size + 1000, i = Math.floor(t); return v[i % 64] + (v[(i + 1) % 64] - v[i % 64]) * ease(t - i); };
   };
 
+  // How each style is cut. lump, bump = roughness; side = how far cliffs overhang; puff = pillow bulges.
+  const STYLES = {
+    earth: { lump: 12, bump: 4, side: [22, 46], caves: 3 },
+    soft: { lump: 8, bump: 0, side: [6, 14], caves: 3, puff: 22 },
+    curve: { lump: 0, bump: 0, side: [0, 0], caves: 3, round: true },
+    block: { lump: 0, bump: 0, side: [0, 0], caves: 0, block: true },
+  };
+  // Things that may face either way. The rest have writing on them, as do the block walls.
+  const TURNS = ["gnome", "pot", "sneaker", "dino", "piggy", "lavalamp", "quad", "stapler", "duck", "dumbbell", "cone"];
   // Surface height at points across the arena: [x, y], smaller y = higher.
   const SHAPES = {
+    waves: [[0, 470], [200, 480], [400, 640], [560, 690], [700, 560], [800, 520], [900, 560], [1040, 690], [1200, 640], [1400, 480], [1600, 470]],
+    bowl: [[0, 420], [330, 425], [470, 520], [600, 690], [800, 740], [1000, 690], [1130, 520], [1270, 425], [1600, 420]],
+    pipes: [[0, 600], [290, 600], [420, 700], [520, 690], [620, 450], [700, 450], [800, 690], [900, 450], [980, 450], [1080, 690], [1180, 700], [1310, 600], [1600, 600]],
+    ramp: [[0, 720], [380, 716], [620, 640], [860, 430], [960, 420], [1000, 640], [1110, 690], [1260, 560], [1600, 540]],
+    // blocks: from x on, the top is at y
+    terraces: [[0, 440], [250, 500], [500, 600], [640, 700], [980, 620], [1130, 520], [1370, 440]],
+    tower: [[0, 600], [180, 660], [490, 720], [630, 560], [700, 400], [900, 560], [980, 720], [1110, 660], [1430, 600]],
+    canyon: [[0, 450], [480, 520], [560, 740], [760, 560], [850, 740], [1040, 520], [1120, 450]],
+    stairs: [[0, 720], [480, 660], [600, 600], [720, 540], [840, 480], [960, 420], [1340, 500]],
+    bleachers: [[0, 400], [110, 440], [220, 480], [330, 520], [440, 560], [540, 620], [640, 720], [760, 600], [840, 720], [960, 620], [1060, 560], [1160, 520], [1270, 480], [1380, 440], [1490, 400]],
+    blocks: [[0, 700], [420, 600], [540, 500], [640, 700], [740, 440], [860, 700], [960, 500], [1060, 600], [1180, 700]],
+    pyramid: [[0, 720], [440, 650], [540, 580], [640, 510], [730, 440], [870, 510], [960, 580], [1060, 650], [1160, 720]],
+    wall: [[0, 560], [480, 700], [730, 390], [870, 700], [1120, 560]],
+    cubicles: [[0, 690], [470, 500], [500, 690], [625, 540], [655, 690], [785, 440], [815, 690], [945, 540], [975, 690], [1100, 500], [1130, 690]],
+    towers: [[0, 620], [500, 740], [570, 470], [690, 740], [750, 560], [850, 740], [910, 430], [1030, 740], [1100, 600]],
+    desks: [[0, 520], [300, 600], [560, 720], [680, 600], [920, 720], [1040, 620], [1320, 500]],
     valley: [[0, 440], [190, 452], [400, 470], [510, 690], [680, 735], [800, 640], [920, 735], [1090, 690], [1200, 500], [1410, 455], [1600, 430]],
     peak: [[0, 600], [160, 640], [400, 660], [540, 600], [660, 440], [800, 385], [930, 450], [1060, 610], [1200, 660], [1440, 640], [1600, 600]],
     twin: [[0, 700], [190, 715], [330, 600], [440, 450], [560, 470], [680, 690], [800, 735], [920, 690], [1040, 470], [1160, 450], [1270, 600], [1410, 715], [1600, 700]],
@@ -26,30 +51,39 @@
 
   // Returns { grid, bare, props: [{ name, x, y, flip }], strings: [[x, y]], spawns: [[x, y], [x, y]], kind } or null if it came out badly
   function tryLand(arena) {
-    const kind = some(arena.land), flip = Math.random() < 0.5, g = new Uint8Array(GW * GH);
-    const pts = SHAPES[kind].map(([x, y], i, a) => {
-      const edge = !i || i === a.length - 1, still = kind === "gorge" && y === 530;
-      return [(flip ? W - x : x) + (edge || still ? 0 : rand(-26, 26)), y + (still ? 0 : rand(-32, 32))];
+    const kind = some(arena.land), flip = Math.random() < 0.5, g = new Uint8Array(GW * GH), P = STYLES[arena.style];
+    let pts = SHAPES[kind].map(([x, y], i, a) => {
+      const edge = !i || (!P.block && i === a.length - 1), still = kind === "gorge" && y === 530;
+      if (P.block && flip) x = i === a.length - 1 ? 0 : W - a[i + 1][0]; // a block ends where the next one starts
+      return [(flip && !P.block ? W - x : x) + (edge || still || !x ? 0 : Math.round(rand(-11, 11)) * (P.block ? 1.5 : 2.4)), y + (still ? 0 : rand(-32, 32))];
     }).sort((a, b) => a[0] - b[0]);
-    const lump = wobble(64), bump = wobble(21), warp = wobble(70), warp2 = wobble(26), side = rand(22, 46);
+    const lump = wobble(64), bump = wobble(21), warp = wobble(70), warp2 = wobble(26), side = rand(...P.side), fold = rand(0, 99);
     const top = new Float32Array(GW + 200); // wider than the arena, so overhangs can look past its sides
     for (let i = 0; i < top.length; i++) {
       const x = Math.max(0, Math.min(W, (i - 100) * C));
       let k = 1;
+      if (P.block) {
+        while (k < pts.length && pts[k][0] <= x) k++;
+        top[i] = Math.round(pts[k - 1][1] / 10) * 10;
+        continue;
+      }
       while (k < pts.length - 1 && pts[k][0] < x) k++;
       const [x0, y0] = pts[k - 1], [x1, y1] = pts[k];
-      top[i] = y0 + (y1 - y0) * ease(Math.max(0, Math.min(1, (x - x0) / (x1 - x0)))) + lump(x) * 12 + bump(x) * 4;
+      top[i] = y0 + (y1 - y0) * ease(Math.max(0, Math.min(1, (x - x0) / (x1 - x0)))) + lump(x) * P.lump + bump(x) * P.bump;
+      if (P.puff) top[i] -= Math.sqrt(Math.abs(Math.sin((x + fold) / 46))) * P.puff - P.puff;
     }
     const height = (x) => top[Math.max(0, Math.min(top.length - 1, Math.round(x / C) + 100))];
     const set = (x0, y0, x1, y1, on, test) => {
       for (let j = Math.max(0, (y0 / C) | 0); j < Math.min(GH, y1 / C); j++) for (let i = Math.max(0, (x0 / C) | 0); i < Math.min(GW, x1 / C); i++) if (test(i * C + 1, j * C + 1)) g[j * GW + i] = on;
     };
-    set(0, 330, W, H, 1, (x, y) => y > height(x + (warp(y) * side + warp2(y) * 9) * Math.min(1, (H - y) / 120)) + warp(x + 400) * 4);
+    if (P.side[1]) set(0, 330, W, H, 1, (x, y) => y > height(x + (warp(y) * side + warp2(y) * side * 0.25) * Math.min(1, (H - y) / 120)) + warp(x + 400) * 4);
+    else set(0, 330, W, H, 1, (x, y) => y > height(x));
 
     const solid = (x, y) => x >= 0 && x < W && y >= 0 && y < H && g[((y / C) | 0) * GW + ((x / C) | 0)] === 1;
     const floor = (x, y = 0) => { while (y < H && !solid(x, y)) y += C; return y; };
     const blob = (x, y, rx, ry, on, lid) => { // a rough oval; lid flattens its top
-      const n = wobble(0.55), a0 = rand(0, 50);
+      if (P.block) return set(x - rx, y - ry * 0.3, x + rx, y + ry * 0.3, on, () => true);
+      const n = P.round ? () => 0 : wobble(0.55), a0 = rand(0, 50);
       set(x - rx * 1.3, y - ry * 1.4, x + rx * 1.3, y + ry * 1.4, on, (px, py) => {
         const dx = (px - x) / rx, dy = (py - y) / (lid && py < y ? ry * 0.34 : ry);
         const a = Math.abs(Math.atan2(dy, dx)), r = 1 + n(a0 + a * (py < y ? 1 : 1.7)) * 0.16;
@@ -58,10 +92,17 @@
     };
 
     // caves and tunnels
-    for (let n = 0, made = 0; n < 14 && made < 3; n++) {
-      const x = rand(90, W - 90), t = floor(x), rx = rand(70, 130), ry = rand(34, 50), y = t + ry + rand(58, 95);
+    for (let n = 0, made = 0; n < 14 && made < P.caves; n++) {
+      const x = rand(90, W - 90), t = floor(x), ry = P.round ? rand(44, 62) : rand(34, 50), rx = P.round ? ry : rand(70, 130), y = t + ry + rand(58, 95);
       if (y + ry > H - 120 || Math.abs(x - W / 2) > 640) continue;
       blob(x, y, rx, ry, 0);
+      made++;
+    }
+
+    for (let n = 0, made = 0; n < 40 && made < (arena.rooms || 0); n++) { // square rooms and corridors
+      const w = Math.round(rand(50, 130)) * 2, h = Math.round(rand(38, 52)) * 2, x = Math.round(rand(60, W - 60 - w)), roof = Math.max(floor(x), floor(x + w / 3), floor(x + w * 0.66), floor(x + w));
+      if (roof + 50 + h > H - 130) continue;
+      set(x, roof + 50, x + w, roof + 50 + h, 0, () => true);
       made++;
     }
 
@@ -106,12 +147,12 @@
     if (kind === "gorge") bury("yardstick", W / 2, 530 + 22, false);
     const names = arena.props.slice().sort(() => Math.random() - 0.5);
     for (let n = 0, made = 0; n < 60 && made < 3 && names.length; n++) {
-      const p = T.PROPS[names[0]], x = rand(40, W - 40), at = [-0.36, -0.18, 0, 0.18, 0.36].map((d) => floor(x + d * p.w)), low = Math.max(...at), high = Math.min(...at);
+      const name = names[0], p = T.PROPS[name], x = rand(40, W - 40), at = [-0.36, -0.18, 0, 0.18, 0.36].map((d) => floor(x + d * p.w)), low = Math.max(...at), high = Math.min(...at);
       if (low - high > 30 || high - p.h < 290 || low > 790 || near(x, p.w / 2 + 95) || props.some((q) => Math.abs(q.x + T.PROPS[q.name].w / 2 - x) < (T.PROPS[q.name].w + p.w) / 2 + 20)) continue;
-      bury(names.shift(), x, low + 10, Math.random() < 0.5);
+      bury(names.shift(), x, low + 10, TURNS.includes(name) && Math.random() < 0.5);
       made++;
     }
-    return { grid: g, bare, props, strings, spawns: spawns.map((s) => [s.x, s.y]), kind, flip: Math.random() < 0.5 };
+    return { grid: g, bare, props, strings, spawns: spawns.map((s) => [s.x, s.y]), kind, flip: !P.block && Math.random() < 0.5 };
   }
   T.makeLand = (arena) => {
     let l = null;
@@ -120,7 +161,7 @@
   };
 
   // The outlines of everything solid, smoothed. Solid is on the right as you follow the points.
-  function outlines(g) {
+  function outlines(g, crisp) { // crisp keeps square corners
     const next = new Map(), V = GW + 1, at = (i, j) => i >= 0 && j >= 0 && i < GW && j < GH && g[j * GW + i] === 1;
     const edge = (a, b) => { const l = next.get(a); if (l) l.push(b); else next.set(a, [b]); };
     for (let j = 0; j < GH; j++) {
@@ -141,6 +182,11 @@
       const n = raw.length;
       if (n < 12) continue;
       const line = [];
+      if (crisp) {
+        raw.forEach((q, k) => { const a = raw[(k + n - 1) % n], b = raw[(k + 1) % n]; if (k % 4 === 0 || (a[0] !== b[0] && a[1] !== b[1])) line.push([q[0] <= 0 ? -20 : q[0] >= W ? W + 20 : q[0], q[1] >= H ? H + 20 : q[1]]); });
+        out.push(line);
+        continue;
+      }
       for (let k = 0; k < n; k += 3) { // average of its neighbours, except along the sides of the arena
         let x = 0, y = 0;
         for (let d = -4; d <= 4; d++) { const q = raw[(k + d + n) % n]; x += q[0] / 9; y += q[1] / 9; }
@@ -153,7 +199,7 @@
 
   // Paints the front (face) and the broken insides (core) of a new landscape.
   T.paintLand = (id, land, face, core) => {
-    const lines = outlines(land.bare);
+    const arena = T.ARENAS[id], block = arena.style === "block", lines = outlines(land.bare, block);
     const path = (c, dx = 0, dy = 0) => { c.beginPath(); for (const l of lines) { l.forEach((p, i) => (i ? c.lineTo(p[0] + dx, p[1] + dy) : c.moveTo(p[0] + dx, p[1] + dy))); c.closePath(); } };
     const picture = (c, name) => {
       c.globalCompositeOperation = "source-atop";
@@ -168,7 +214,7 @@
       c.drawImage(T.art[art], 0, 0, q.w, q.h);
       c.restore();
     };
-    for (const c of [face, core]) { c.fillStyle = "#6b452a"; }
+    for (const c of [face, core]) { c.fillStyle = "#8a7a6a"; }
     for (const p of land.props) prop(core, p);
     path(core);
     core.fill("evenodd");
@@ -179,7 +225,7 @@
     face.fill("evenodd");
     picture(face, `${id}-face`);
     face.lineJoin = "round";
-    for (const [w, col, dx, dy] of [[70, "rgba(30,14,6,.16)", 0, -8], [40, "rgba(30,14,6,.2)", 0, -7], [18, "rgba(30,14,6,.34)", 0, -4], [9, "rgba(255,214,160,.3)", 2, 5]]) { // rounded edges, lit from above
+    for (const [w, col, dx, dy] of [[70, "rgba(30,14,6,.16)", 0, -8], [40, "rgba(30,14,6,.2)", 0, -7], [18, "rgba(30,14,6,.34)", 0, -4], [9, "rgba(255,236,210,.28)", 2, 5]]) { // rounded edges, lit from above
       path(face, dx, dy);
       face.lineWidth = w;
       face.strokeStyle = col;
@@ -187,8 +233,9 @@
     }
     face.globalCompositeOperation = "source-over";
     for (const p of land.props) prop(face, p);
-    if (T.artOk(`${id}-fringe`)) { // grass wherever the ground faces up
-      const art = T.art[`${id}-fringe`];
+    const art = T.art[`${id}-fringe`];
+    if (!T.artOk(`${id}-fringe`)) return;
+    if (arena.style === "earth") { // grass wherever the ground faces up
       for (const l of lines) {
         let gone = 99;
         l.forEach((p, i) => {
@@ -205,6 +252,24 @@
           face.restore();
         });
       }
+      return;
+    }
+    // Everywhere else a strip of tiles, boards, carpet, piping or neon follows the top edges (neon goes all the way round).
+    const all = arena.style === "curve";
+    for (const l of lines) {
+      let far = 0;
+      l.forEach((p, i) => {
+        const q = l[(i + 1) % l.length], dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy);
+        if (!d || d > 60 || (p[0] < -9 && q[0] < -9) || (p[0] > W + 9 && q[0] > W + 9) || p[1] > H) return;
+        if (!all && dx / d < (block ? 0.9 : 0.35)) { far = 0; return; }
+        face.save();
+        face.translate(p[0], p[1]);
+        face.rotate(Math.atan2(dy, dx));
+        const sx = (far % 508) * 2;
+        face.drawImage(art, sx, 0, Math.min(1024 - sx, d * 2 + 2), 96, -0.5, -24, d + 1, 48);
+        face.restore();
+        far += d;
+      });
     }
   };
 })();
