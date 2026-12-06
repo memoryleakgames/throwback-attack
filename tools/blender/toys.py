@@ -1,84 +1,10 @@
 """Action figures (in loose parts, so they can aim and fall apart), throwables and rubble.
-blender -b --factory-startup --python tools/blender/toys.py -- outdir [names...]   names: skater remote things rubble"""
+blender -b --factory-startup --python tools/blender/toys.py -- outdir [names...]
+names: any character, "things" (shared weapons), "specials", or "rubble". The skater and the remote worker are here; the other ten are in cast.py."""
 import sys, os; sys.path.insert(0, os.path.dirname(__file__))
-from kit import *
-import kit
-args = sys.argv[sys.argv.index("--") + 1:]; OUT = args[0]; ONLY = args[1:] or ["skater", "remote", "things", "rubble"]
-P = lambda x, y, z: Vector((x, -z, y))  # art space (y up, z towards the viewer) to Blender
-
-
-def start(scale, w, h, cx=0, cz=0, samples=72):
-    reset(); s = bpy.context.scene
-    gpu(samples, w, h, ""); s.render.film_transparent = True; s.view_settings.view_transform = "Standard"; s.view_settings.look = "None"; s.render.image_settings.color_mode = "RGBA"
-    s.cycles.adaptive_threshold = 0.015; s.render.use_persistent_data = True
-    c = bpy.data.cameras.new("c"); c.type = "ORTHO"; c.ortho_scale = scale
-    o = put(c, (cx, -30, cz + 2.6)); o.rotation_euler = (pi / 2 - 0.0867, 0, 0); s.camera = o
-    w_ = bpy.data.worlds.new("w"); s.world = w_; w_.use_nodes = True; w_.node_tree.nodes["Background"].inputs[0].default_value = (0.75, 0.82, 1, 1); w_.node_tree.nodes["Background"].inputs[1].default_value = 0.55
-    k = scale / 14
-    light("AREA", (cx - 11 * k, -13 * k, cz + 14 * k), 2500 * k * k, "#fff0dc", 5 * k, target=(cx, 0, cz)); light("AREA", (cx + 13 * k, 4 * k, cz + 8 * k), 1700 * k * k, "#ffb98a", 4 * k, target=(cx, 0, cz)); light("AREA", (cx + 5 * k, -16 * k, cz - 2 * k), 380 * k * k, "#b8ccff", 9 * k, target=(cx, 0, cz))
-
-
-def toy(col, rough=0.32, coat=0.35): return mat(col, rough, coat=coat)
-
-
-def rb(m, loc, size, r=0.1, rot=(0, 0, 0), parent=None, taper=1.0):
-    """Rounded block; taper = how wide the bottom is compared with the top."""
-    x, y, z = (v / 2 for v in size); t = taper
-    v = [(-x * t, -y * t, -z), (x * t, -y * t, -z), (x * t, y * t, -z), (-x * t, y * t, -z), (-x, -y, z), (x, -y, z), (x, y, z), (-x, y, z)]
-    d = bpy.data.meshes.new("rb"); d.from_pydata(v, [], [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]); d.materials.append(m); d.shade_smooth()
-    o = put(d, loc, 1, rot, parent); b = o.modifiers.new("b", "BEVEL"); b.width = r; b.segments = 5; b.limit_method = "NONE"; b.harden_normals = False
-    return o
-
-
-def tube(m, a, b, r1, r2, parent=None, n=28, cap=True):
-    """Tapered limb with rounded ends."""
-    a, b = Vector(a), Vector(b); L = (b - a).length; pts = [(0, -r1 * 0.98)]
-    pts = [(r1 * math.sin(t * pi / 12), -r1 * math.cos(t * pi / 12)) for t in range(7)] + [(r2 * math.cos(t * pi / 12), L + r2 * math.sin(t * pi / 12)) for t in range(7)] if cap else [(r1, 0), (r2, L)]
-    v, f = [], []
-    for r, z in pts: v += [(max(r, 0.001) * math.cos(i / n * 2 * pi), max(r, 0.001) * math.sin(i / n * 2 * pi), z) for i in range(n)]
-    for k in range(len(pts) - 1): f += [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for i in range(n)]
-    if not cap: f += [tuple(range(n))[::-1], tuple(range((len(pts) - 1) * n, len(pts) * n))]
-    d = bpy.data.meshes.new("tube"); d.from_pydata(v, [], f); d.materials.append(m); cap and d.shade_smooth()
-    return put(d, a, 1, (b - a).to_track_quat("Z", "Y").to_euler(), parent)
-
-
-ball = lambda m, p, s, parent, rot=(0, 0, 0): shape("ball", m, p, [v * 2 for v in ((s, s, s) if not hasattr(s, "__len__") else (s[0], s[2], s[1]))], rot, parent)
-PIN = lambda: mat("#c4c9d0", 0.2, 1)
-
-
-def hand(e, m, p, d):
-    """C-grip toy hand at p, pointing along d."""
-    ball(m, p, 0.42, e); d = Vector(d).normalized(); s = d.cross(Vector((0, 1, 0))).normalized()
-    for k in (-1, 1): tube(m, p + s * 0.24 * k + d * 0.15, p + s * 0.3 * k + d * 0.62, 0.16, 0.12, e)
-
-
-def arm_at(e, sh, el, ha, sleeve, skin, long):
-    sh, el, ha = (Vector(v) for v in (sh, el, ha)); ball(sleeve, sh, 0.6, e); tube(sleeve, sh, sh.lerp(el, 0.82), 0.5, 0.45, e); ball(sleeve if long else skin, el, 0.42, e)
-    shape("cyl", PIN(), el + Vector((0, -0.36, 0)), (0.26, 0.26, 0.16), (pi / 2, 0, 0), e); tube(sleeve if long else skin, el.lerp(ha, 0.12), el.lerp(ha, 0.74), 0.42 if long else 0.36, 0.38 if long else 0.29, e); hand(e, skin, ha, ha - el)
-    if long: shape("ring", toy("#d8dee6"), el.lerp(ha, 0.74), (0.8, 0.8, 1.2), (ha - el).to_track_quat("Z", "Y").to_euler(), e)
-
-
-def face(e, mood, skin, dark, brow, lips="#8c2230"):
-    """Moulded and painted: eyes, brows, nose, mouth on a head centred at (0, 7.2, 0), radius about 1.6."""
-    W, K = toy("#fbfbf6", 0.15), toy("#17120f", 0.08)
-    on = lambda x, y, out=0.0: P(x, 7.2 + y, (1.52 + out) * math.sqrt(max(0, 1 - (x / 1.64) ** 2 - (y / 1.64) ** 2)))
-    tilt = lambda x, y: (-y * 0.55, 0, x * 0.62)
-    for s in (-1, 1):
-        x = s * 0.62
-        if mood == "hurt":
-            for k in (-1, 1): tube(K, on(x - s * 0.3, 0.16 + k * 0.28, 0.04), on(x + s * 0.02 - s * 0.0 + s * -0.0 + (-s) * -0.26, 0.16, 0.06), 0.075, 0.075, e)
-        elif mood == "glee":
-            for k in range(6): a, b = k / 6 * pi, (k + 1) / 6 * pi; tube(K, on(x + math.cos(a) * 0.34, 0.06 + math.sin(a) * 0.3, 0.04), on(x + math.cos(b) * 0.34, 0.06 + math.sin(b) * 0.3, 0.04), 0.08, 0.08, e)
-        else:
-            ball(W, on(x, 0.14, -0.1), (0.4, 0.44, 0.17), e, tilt(x, 0.14)); ball(K, on(x + 0.07, 0.12, 0.05), (0.2, 0.25, 0.07), e, tilt(x, 0.12)); ball(mat("#ffffff", glow=0.5), on(x + 0.13, 0.22, 0.12), 0.06, e)
-        lift = {"ok": (-0.14, 0.1), "hurt": (0.2, -0.16), "glee": (0.1, 0.1)}[mood]
-        tube(brow, on(x - s * 0.38, 0.72 + lift[0], 0.05), on(x + s * 0.4, 0.74 + lift[1], 0.05), 0.1, 0.085, e)
-    ball(skin, on(0.02, -0.2, 0.06), (0.22, 0.2, 0.22), e)
-    if mood == "ok":  # smirk
-        q = [on(-0.42 + i * 0.16, -0.78 + (i / 6) ** 2 * 0.24, 0.03) for i in range(7)]; [tube(toy(lips), q[i], q[i + 1], 0.075, 0.075, e) for i in range(6)]
-    else:
-        w, h = (0.58, 0.36) if mood == "glee" else (0.4, 0.4)
-        ball(toy(lips), on(0.04, -0.82, -0.07), (w, h, 0.16), e, (0.5, 0, 0)); ball(W, on(0.04, -0.66 if mood == "glee" else -0.6, -0.01), (w * 0.8, 0.11, 0.12), e, (0.4, 0, 0))
+from toykit import *
+from cast import CAST, specials
+args = sys.argv[sys.argv.index("--") + 1:]; OUT = args[0]
 
 
 def skater():
@@ -97,7 +23,7 @@ def skater():
         ball(hair, P(0, 7.8, -0.42), (1.72, 1.28, 1.45), e)
         for x, z, h in ((-1.25, 0.35, .9), (-0.75, 0.85, 1), (-0.1, 1.0, 1.1), (0.55, 0.9, 1), (1.15, 0.45, .9), (-1.4, -0.5, 1), (-0.75, -0.1, 1.35), (0.05, 0.2, 1.4), (0.85, -0.1, 1.3), (1.4, -0.6, 1), (-0.5, -1, 1.2), (0.5, -1, 1.2), (0, -0.6, 1.5)):
             a, b = P(x, 8.35 - abs(x) * 0.3 - max(0, z) * 0.12, z), P(x * 1.4, 8.45 + h - abs(x) * 0.2, z * 1.35 + 0.1); m = a.lerp(b, 0.5); tube(hair, a, m, 0.42, 0.25, e); tube(tip, m, b, 0.26, 0.05, e)
-    return dict(legs=legs, torso=torso, head=head, sleeve=white, skin=skin, long=False, base="#e22c1c")
+    return dict(legs=legs, torso=torso, head=head, sleeve=white, skin=skin, long=False, base="#e22c1c", holds="soda")
 
 
 def remote():
@@ -121,7 +47,7 @@ def remote():
         q = [P(math.cos(a / 14 * pi) * 1.84, 7.25 + math.sin(a / 14 * pi) * 2.0, -0.15) for a in range(15)]; [tube(dark, q[i], q[i + 1], 0.14, 0.14, e) for i in range(14)]
         for s in (-1, 1): ball(dark, P(s * 1.76, 7.15, 0), (0.34, 0.64, 0.6), e)
         tube(dark, P(-1.8, 6.8, 0.3), P(-0.85, 6.05, 1.5), 0.08, 0.08, e); ball(toy("#e22c1c"), P(-0.78, 6.02, 1.55), 0.19, e)
-    return dict(legs=legs, torso=torso, head=head, sleeve=shirt, skin=skin, long=True, base="#2b7fd6")
+    return dict(legs=legs, torso=torso, head=head, sleeve=shirt, skin=skin, long=True, base="#2b7fd6", holds="calendar")
 
 
 # ---- things to throw, each about 2 units across, centred on the origin
@@ -180,28 +106,34 @@ def vis(root, on):
 
 
 YAW = 0.6
-for who in ("skater", "remote"):
+CAST.update(skater=skater, remote=remote); ONLY = args[1:] or [*CAST, "things", "specials", "rubble"]
+for who in CAST:
     if who not in ONLY: continue
     # Parts: 13 x 13 units, feet at 1 unit from the bottom, 36 px a unit.
-    start(13, 468, 468, 0, 5.5); d = globals()[who](); parts = {}
+    start(13, 468, 468, 0, 5.5); d = CAST[who](); parts = {}
     for n in ("legs", "torso"): parts[n] = empty(rot=(0, 0, YAW)); d[n](parts[n])
     for m in ("ok", "hurt", "glee"): parts["head-" + m] = empty(rot=(0, 0, YAW)); d["head"](parts["head-" + m], m)
     parts["far"] = empty(rot=(0, 0, YAW)); arm_at(parts["far"], P(1.72, 5.2, 0), P(2.3, 3.95, 0.4), P(2.1, 3.5, 1.5), d["sleeve"], d["skin"], d["long"])
     parts["arm"] = empty((0, 0, 5.2)); arm_at(parts["arm"], (0, 0, 0), (1.45, 0, -0.42), (2.95, 0, 0), d["sleeve"], d["skin"], d["long"])
     for n in parts: [vis(q, q is parts[n]) for q in parts.values()]; render(f"{who}-{n}")
     # Hero shot for the packaging
-    start(14.5, 700, 900, 0, 5.4, 160); bpy.context.scene.camera.data.sensor_fit = "VERTICAL"; d = globals()[who](); e = empty(rot=(0, 0, YAW))
+    start(14.5, 700, 900, 0, 5.4, 160); bpy.context.scene.camera.data.sensor_fit = "VERTICAL"; d = CAST[who](); e = empty(rot=(0, 0, YAW))
     d["legs"](e); d["torso"](e); d["head"](e, "ok"); arm_at(e, P(1.72, 5.2, 0), P(2.3, 3.95, 0.4), P(2.1, 3.5, 1.5), d["sleeve"], d["skin"], d["long"]); arm_at(e, P(-1.72, 5.2, 0), P(-2.75, 5.7, 0.2), P(-2.9, 7.2, 0.5), d["sleeve"], d["skin"], d["long"])
-    q = empty(P(-2.9, 8.55, 0.6), (0, 0, -YAW), 0.95, e); things()[{"skater": "soda", "remote": "calendar"}[who]](q); shape("cyl", toy(d["base"]), P(0, -0.24, 0.3), (4.9, 4.9, 0.48), parent=e); render(f"{who}-hero")
+    q = empty(P(-2.9, 8.55, 0.6), (0, 0, -YAW), 0.95, e); {**things(), **specials()}[d["holds"]](q); shape("cyl", toy(d["base"]), P(0, -0.24, 0.3), (4.9, 4.9, 0.48), parent=e); render(f"{who}-hero")
 
-if "things" in ONLY:
-    for n, f in things().items(): start(3.3, 160, 160, 0, 0); e = empty(rot=(0.12, 0, 0.32)); f(e); bpy.context.scene.camera.location = (0, -30, 2.6); render("t-" + n)
+for n, f in {**(things() if "things" in ONLY else {}), **(specials() if "specials" in ONLY else {})}.items():
+    start(3.3, 160, 160, 0, 0); e = empty(rot=(0.12, 0, 0.32)); f(e); bpy.context.scene.camera.location = (0, -30, 2.6); render("t-" + n)
 
-if "rubble" in ONLY:  # 3 rows (concrete, tile, dirt) of 8 broken lumps
-    start(16, 768, 288, 0, 0); s = bpy.context.scene
-    for row, cols in enumerate((["#b5aea4", "#a39b90", "#c4beb3"], ["#d32637", "#efe4cc", "#b5aea4"], ["#7a5236", "#5d3b26", "#9a8a78"])):
-        for i in range(8):
-            import bmesh
-            b = bmesh.new(); [b.verts.new((R.uniform(-1, 1), R.uniform(-1, 1), R.uniform(-0.8, 0.8))) for _ in range(11)]; bmesh.ops.convex_hull(b, input=b.verts); me = bpy.data.meshes.new("l"); b.to_mesh(me); m = mat(cols[i % 3], 0.9 if row != 1 else 0.35); me.materials.append(m)
-            o = put(me, (-7 + i * 2, 0, 2 - row * 2), 0.72, (R.uniform(0, 6), R.uniform(0, 6), R.uniform(0, 6))); sub = o.modifiers.new("s", "SUBSURF"); sub.subdivision_type = "SIMPLE"; sub.levels = sub.render_levels = 4; t = bpy.data.textures.new("n", "CLOUDS"); t.noise_scale = 0.35; t.noise_depth = 4; dm = o.modifiers.new("d", "DISPLACE"); dm.texture = t; dm.strength = 0.28
-    render("rubble")
+GRIT = dict(  # three rows of 8 broken lumps for each arena: what is inside, what was on top, what is underneath
+    mall=(["#b5aea4", "#a39b90", "#c4beb3"], ["#d32637", "#efe4cc", "#b5aea4"], ["#7a5236", "#5d3b26", "#9a8a78"]), bedroom=(["#c08a50", "#e6bd84", "#f0ead8"], ["#d84c34", "#7fccd6", "#b87840"], ["#f9ccd9", "#ffe6ec", "#eeb0c4"]),
+    yard=(["#8a5e38", "#c98a48", "#6f4726"], ["#4f9a38", "#6cb848", "#8a5e38"], ["#7a5236", "#5d3b26", "#9a8a78"]), rink=(["#8a78ac", "#54349a", "#b9a8d4"], ["#ff3d9a", "#25c6f0", "#ffd23f"], ["#3a2272", "#5c4480", "#281654"]),
+    gym=(["#b5aea4", "#f2e4be", "#c4beb3"], ["#e0a860", "#2f62b8", "#d42c24"], ["#667388", "#8592a6", "#4a5568"]), office=(["#c8cdd2", "#e8ebee", "#a8aeb4"], ["#4a6478", "#f2efe8", "#ff7a3a"], ["#767c86", "#949aa4", "#5a5f68"]))
+if "rubble" in ONLY:
+    import bmesh
+    for place, rows in GRIT.items():
+        start(16, 768, 288, 0, 0); R.seed(7)
+        for row, cols in enumerate(rows):
+            for i in range(8):
+                b = bmesh.new(); [b.verts.new((R.uniform(-1, 1), R.uniform(-1, 1), R.uniform(-0.8, 0.8))) for _ in range(11)]; bmesh.ops.convex_hull(b, input=b.verts); me = bpy.data.meshes.new("l"); b.to_mesh(me); me.materials.append(mat(cols[i % 3], 0.9 if row != 1 else 0.35))
+                o = put(me, (-7 + i * 2, 0, 2 - row * 2), 0.72, (R.uniform(0, 6), R.uniform(0, 6), R.uniform(0, 6))); sub = o.modifiers.new("s", "SUBSURF"); sub.subdivision_type = "SIMPLE"; sub.levels = sub.render_levels = 4; t = bpy.data.textures.new("n", "CLOUDS"); t.noise_scale = 0.35; t.noise_depth = 4; dm = o.modifiers.new("d", "DISPLACE"); dm.texture = t; dm.strength = 0.28
+        render("rubble-" + place)

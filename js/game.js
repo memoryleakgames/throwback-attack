@@ -62,8 +62,8 @@
     setArena(id) {
       this.arenaId = id;
       this.arena = T.ARENAS[id];
-      this.ground = new T.Terrain(this.arena, this.detail || 1);
-      this.aimKey = null;
+      this.ground = new T.Terrain(id, this.detail || 1);
+      this.aimKey = this.poster = null;
     }
 
     // sides: [{ id, name, cpu: null or a skill from T.LEVELS }, ...]; first = who starts
@@ -79,15 +79,19 @@
         };
       });
       this.gone = 0;
-      const [a, b] = this.fighters, chats = T.CHATS.filter((q) => [a.id, b.id].includes(q[0]));
-      if (a.id !== b.id && chats.length && Math.random() < 0.75) { // one answers the other
-        const q = pickOf(chats), p = a.id === q[0] ? a : b, o = p === a ? b : a;
-        this.say(p, q[1], 0.6, 3.6);
-        this.say(o, q[2], 2.9, 3.4);
-        if (q[3]) this.later.push({ at: 5, go: () => this.say(p, q[3], 0, 2.6) });
+      const [a, b] = this.fighters, is = (f, who) => f.id === who || T.CAST[f.id].era === who, clash = T.CAST[a.id].era !== T.CAST[b.id].era;
+      const chats = T.CHATS.flatMap((q) => [[a, b], [b, a]].filter(([p, o]) => is(p, q[0]) && is(o, q[1])).map((m) => [...m, q]));
+      const made = chats.filter(([p, o, q]) => p.id === q[0] && o.id === q[1]); // written for exactly these two
+      const chat = made.length && Math.random() < 0.6 ? pickOf(made) : chats.length && Math.random() < 0.5 ? pickOf(chats) : null;
+      if (chat && a.id !== b.id) { // one answers the other
+        const [p, o, q] = chat;
+        this.say(p, q[2], 0.6, 3.6);
+        this.say(o, q[3], 2.9, 3.4);
+        if (q[4]) this.later.push({ at: 5, go: () => this.say(p, q[4], 0, 2.6) });
       } else {
-        this.say(a, pickOf(T.CAST[a.id].hello), 0.6, 3.2);
-        this.say(b, pickOf(T.CAST[b.id].hello), 2.9, 3.4);
+        const hello = (f) => pickOf(T.CAST[f.id][clash && Math.random() < 0.5 ? "era2" : "hello"]);
+        this.say(a, hello(a), 0.6, 3.2);
+        this.say(b, hello(b), 2.9, 3.4);
       }
       sound.jingle(this.arena.tune);
       this.nextTurn(first);
@@ -205,7 +209,8 @@
     // Returns null, or what was hit: { type: out | fighter | ground, x, y, f }.
     fly(s, dt) {
       s.age += dt;
-      s.vy += AIR * dt;
+      s.vy += AIR * dt * (s.kind === "straight" ? 0.4 : 1);
+      if (s.kind === "home" && s.vy > 0) s.vx += ((s.foe.x - s.x) * 2.6 - s.vx) * Math.min(1, dt * 2.6);
       if (s.kind === "back" && s.vy > 0) s.vx += s.home * 460 * PACE * PACE * dt;
       const n = Math.max(1, Math.ceil((Math.hypot(s.vx, s.vy) * dt) / 3));
       for (let k = 0; k < n; k++) {
@@ -253,6 +258,12 @@
       }
       const hit = this.fly(s, dt);
       if (s.path && (s.n = (s.n || 0) + 1) % 3 === 0) s.path.push([s.x, s.y]);
+      if (!hit && s.kind === "split" && s.vy > 0 && s.age > 0.35) {
+        this.finish(s);
+        sound.snap();
+        for (let i = -2; i <= 2; i++) this.child(s, s.x, s.y, s.vx * (1 + i * 0.14), s.vy + rand(-30, 10), s.t);
+        return;
+      }
       if (!hit) return;
       if (hit.type === "out") return this.finish(s);
       if (hit.type === "ground") {
@@ -275,14 +286,14 @@
       if (s.kind === "rain") {
         this.finish(s);
         sound.ding();
-        this.note(clamp(s.x, 120, W - 120), s.y - 50, "Reply all!", "#ffd23f");
+        this.note(clamp(s.x, 120, W - 120), s.y - 50, s.t.note, "#ffd23f");
         for (let i = 0; i < 9; i++) this.later.push({ at: 0.5 + i * 0.17, go: () => this.child(s, s.x + rand(-95, 95), Math.min(-40, s.y - 500), 0, 260, s.t) });
         return;
       }
       this.land(s, hit.x, hit.y, hit.f);
     }
 
-    // A small piece made in mid-air (tapes, emails).
+    // A small piece made in mid-air (tapes, emails, pizza).
     child(s, x, y, vx, vy, t) {
       this.shots.push({ x, y, vx, vy, t, kind: "lob", by: null, owner: s.owner, art: s.t.child || s.art, age: 0.06, free: true, hops: 0, small: true, spin: rand(-6, 6), rot: rand(-0.6, 0.6) });
     }
@@ -302,7 +313,7 @@
     roll(s, dt) {
       const g = this.ground;
       s.rollT += dt;
-      s.rot = /board|chair|skate/.test(s.art) ? 0 : s.rot + s.dir * dt * 9;
+      s.rot = /board|chair|skate|stroller/.test(s.art) ? 0 : s.rot + s.dir * dt * 9;
       if (s.rollT > 3.2) return this.land(s, s.x, s.y - 12);
       if (!g.solid(s.x, s.y + 1)) {
         s.vy += G * 1.6 * dt;
@@ -345,17 +356,14 @@
     land(s, x, y, f) {
       this.finish(s);
       this.boom(x, y, s.t, f, s.owner);
-      if (s.t.fx === "soda") {
-        sound.fizz();
-        this.geyser(x, y);
-        for (const q of this.fighters) if (Math.hypot(q.x - x, q.y - 50 - y) < s.t.radius) { q.vy = -430; q.vx *= 1.5; if (!q.air) { q.air = true; q.peak = q.y; } }
-      }
+      if (s.t.splash) { sound.fizz(); this.geyser(x, y, s.t.splash); }
+      if (s.t.lift) for (const q of this.fighters) if (Math.hypot(q.x - x, q.y - 50 - y) < s.t.radius) { q.vy = -430; q.vx *= 1.5; if (!q.air) { q.air = true; q.peak = q.y; } }
       if (s.kind === "burst") {
         sound.snap();
         for (let i = 0; i < 6; i++) this.child(s, x, y - 12, ((i - 2.5) * 62 + rand(-25, 25)) * PACE, rand(-330, -200) * PACE, s.t.sub);
       }
       if (s.kind === "again") {
-        T.TEXT.meeting.forEach((text, i) => {
+        s.t.notes.forEach((text, i) => {
           const go = () => { if (i) this.boom(x + rand(-12, 12), y + i * 16, s.t, null, s.owner); this.note(clamp(x, 130, W - 130), y - 90 - i * 10, text, "#ffd23f"); if (i) sound.ding(); };
           if (i) this.later.push({ at: i * 0.8, go }); else go();
         });
@@ -404,7 +412,7 @@
       const k = TALL / 10, face = f.i ? -1 : 1;
       for (const part of ["far", "legs", "torso", "hurt", "arm"]) {
         const m = T.partMiddle(part);
-        this.bits.push({ fig: f.id, part, face, x: f.x + m[0] * k * face, y: f.y - m[1] * k, vx: (f.x >= fromX ? 1 : -1) * rand(20, 130) + rand(-70, 70), vy: rand(-330, -170) - m[1] * 12, rot: 0, spin: rand(-8, 8), r: part === "far" || part === "arm" ? 6 : part === "hurt" ? 19 : 15, t: 0, life: 1e9 });
+        this.bits.push({ fig: f.id, who: f.i, part, face, x: f.x + m[0] * k * face, y: f.y - m[1] * k, vx: (f.x >= fromX ? 1 : -1) * rand(20, 130) + rand(-70, 70), vy: rand(-330, -170) - m[1] * 12, rot: 0, spin: rand(-8, 8), r: part === "far" || part === "arm" ? 6 : part === "hurt" ? 19 : 15, t: 0, life: 1e9 });
       }
       for (let i = 0; i < 6; i++) sound.clack(0.35);
     }
@@ -549,11 +557,11 @@
       this.winner = w.i;
       this.state = "over";
       this.overT = 0;
-      if (w.broken) { w.broken = false; w.life = 1; this.bits = this.bits.filter((b) => b.fig !== w.id); w.y = this.ground.floor(w.x, w.y - 90); }
+      if (w.broken) { w.broken = false; w.life = 1; this.bits = this.bits.filter((b) => b.who !== w.i); w.y = this.ground.floor(w.x, w.y - 90); }
       w.mood = "glee";
       w.moodT = 1e9;
       this.say(w, T.CAST[w.id].win, 0.3, 4.5);
-      const l = this.fighters[1 - w.i], head = this.bits.find((b) => b.fig === l.id && b.part === "hurt");
+      const l = this.fighters[1 - w.i], head = this.bits.find((b) => b.who === l.i && b.part === "hurt");
       if (head) this.say(Object.assign(head, { i: l.i }), T.CAST[l.id].lose, 2.4, 5); // the head gets the last word
       this.hooks.over(w.i);
     }
@@ -586,7 +594,8 @@
     { start: 1.1, learn: 0.58, floor: 0.2, fancy: 0.55 },
     { start: 0.75, learn: 0.38, floor: 0.08, fancy: 0.75 },
   ];
-    T.planThrow = (game, f) => {
+  T.ladderSkill = (n) => ({ start: 1.6 - n * 0.19, learn: 0.82 - n * 0.095, floor: 0.45 - n * 0.08, fancy: 0.3 + n * 0.1 }); // fights 0 to 4
+  T.planThrow = (game, f) => {
     const L = f.cpu, foe = game.fighters[1 - f.i], spot = [f.x, f.y, foe.x, foe.y];
     if (!f.spot) f.err = L.start;
     else {

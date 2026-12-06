@@ -10,7 +10,8 @@
   const rand = (a, b) => a + Math.random() * (b - a);
 
   T.Terrain = class {
-    constructor(arena, scale) {
+    constructor(id, scale) {
+      const arena = T.ARENAS[id];
       this.k = scale;
       this.grid = new Uint8Array(GW * GH);
       this.version = 0;
@@ -26,9 +27,9 @@
         if (shade) { c.globalCompositeOperation = "source-atop"; c.fillStyle = shade; c.fillRect(0, 0, W, H); c.globalCompositeOperation = "source-over"; }
         return c;
       };
-      this.far = layer(`${arena.art}-core`, "rgba(22,12,10,.5)");
-      this.core = layer(`${arena.art}-core`);
-      this.face = layer(`${arena.art}-face`);
+      this.far = layer(`${id}-core`, "rgba(22,12,10,.5)");
+      this.core = layer(`${id}-core`);
+      this.face = layer(`${id}-face`);
       this.litter = layer();
       this.pic = layer();
       this.flatten(0, 0, W, H);

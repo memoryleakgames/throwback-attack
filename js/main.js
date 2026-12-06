@@ -4,27 +4,38 @@
   const T = window.TA, { sound, TEXT, CAST } = T;
   const $ = (id) => document.getElementById(id);
   const KEY = "throwback-attack";
-  const save = { assist: 1, level: 0, muted: false, pick: "skater" };
+  const save = { assist: 1, level: 0, muted: false, pick: "skater", foe: "remote", run: null, best: 0 };
   try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* private mode */ }
-  if (!T.FIGURES.includes(save.pick)) save.pick = "skater";
+  const IDS = T.FIGURES, PLACES = Object.keys(T.ARENAS);
+  if (!IDS.includes(save.pick)) save.pick = "skater";
+  if (!IDS.includes(save.foe)) save.foe = "remote";
+  if (save.run && !(IDS.includes(save.run.me) && save.run.foes.every((i) => IDS.includes(i)) && save.run.arenas.every((a) => T.ARENAS[a]))) save.run = null;
   if (!TEXT.levels[save.level]) save.level = 0;
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* private mode */ } };
   const bodyIs = (k, on) => document.body.classList.toggle(k, on);
   const touch = matchMedia("(pointer: coarse)");
 
-  let two = false, screen = "title", back = "title", starter = 0, overTimer = 0;
+  const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((v) => v[1]);
+  const hero = (id, cls = "") => `<img class="${cls}" src="art/${id}-hero.webp?v=${T.V}" alt="">`;
+
+  let mode = "run"; // run | quick | two
+  let screen = "title", back = "title", starter = 0, overTimer = 0, next = null, report = null, place = "any";
+  let bout = null; // { arena, me, foe, skill }: the fight on now, for "Play again"
 
   const game = (T.game = new T.Game($("game"), {
     banner(f) {
-      $("turn").textContent = f.cpu ? "Their turn" : two ? `Player ${f.i + 1}'s turn` : "Your turn";
+      $("turn").textContent = f.cpu ? "Their turn" : mode === "two" ? `Player ${f.i + 1}'s turn` : "Your turn";
       $("live").textContent = $("turn").textContent;
     },
     change: hud,
     over(w) {
-      const f = game.fighters[w], won = two || w === 0;
+      const won = mode === "two" || w === 0, fights = score(w);
       overTimer = setTimeout(() => {
-        $("over-t").textContent = two ? `${f.name} wins!` : won ? "You win!" : "You lose!";
-        $("over-l").textContent = T.pickOf(won ? TEXT.won : TEXT.lost);
+        $("over-t").textContent = mode === "two" ? `Player ${w + 1} wins!` : won ? "You win!" : "You lose!";
+        $("over-l").textContent = mode === "run" && won ? (fights < 5 ? TEXT.between[fights - 1] : TEXT.beaten) : T.pickOf(won ? TEXT.won : TEXT.lost);
+        $("again").textContent = mode !== "run" ? "Play again" : !won ? "Try again" : fights < 5 ? "Next fight" : "See report card";
+        $("over-quit").textContent = mode === "run" ? "Main menu" : "Change figures";
+        next = mode !== "run" || !won ? () => fight(bout) : fights < 5 ? versus : showReport;
         show("over");
       }, 3600);
       if (won) sound.win(); else sound.lose();
@@ -59,47 +70,162 @@
 
   function show(name) {
     screen = name;
-    for (const s of ["title", "pick", "over", "menu"]) $(`s-${s}`).hidden = s !== name;
+    for (const s of ["title", "pick", "setup", "vs", "over", "report", "menu"]) $(`s-${s}`).hidden = s !== name;
     bodyIs("on-menu", name !== "fight");
     bodyIs("on-title", name === "title");
+    if (name === "title") title();
     game.paused = name === "menu";
     if ($("weapons").open) $("weapons").close();
     const b = name !== "fight" && $(`s-${name}`).querySelector(".primary");
     if (b && !touch.matches) b.focus({ preventScroll: true });
   }
 
-  function fight() {
+  function title() {
+    const run = save.run;
+    $("go-run").textContent = run ? `Fight ${run.n + 1} of 5` : "Play";
+    $("go-new").hidden = !run;
+    $("best").textContent = save.best ? `Your best run: ${save.best} throws.` : "Beat five strangers. Get a report card.";
+  }
+
+  // Waits for the pictures, then starts.
+  async function fight(b) {
     clearTimeout(overTimer);
-    const other = T.FIGURES.find((i) => i !== save.pick);
+    bout = b;
     keep();
+    bodyIs("loading", true);
+    const ticket = (fight.ticket = {});
+    await Promise.all([T.need(b.me, b.foe), T.needArena(b.arena)]);
+    bodyIs("loading", false);
+    if (fight.ticket !== ticket) return;
     show("fight");
-    game.start("mall", [{ id: save.pick, name: CAST[save.pick].name, cpu: null }, { id: other, name: CAST[other].name, cpu: two ? null : T.LEVELS[save.level] }], starter);
-    $("place").textContent = game.arena.name;
+    const side = (id, cpu) => ({ id, name: CAST[id].name, cpu });
+    game.start(b.arena, [side(b.me, null), side(b.foe, b.skill)], mode === "run" ? 0 : starter);
+    $("place").textContent = mode === "run" ? `Fight ${save.run.n + 1} of 5` : game.arena.name;
     starter = 1 - starter;
   }
   function leave() {
     clearTimeout(overTimer);
     game.stop();
-    game.setArena("mall");
+    game.setArena(game.arenaId);
+  }
+  const home = () => { leave(); show("title"); };
+
+  // ---- a run: five random opponents in five different places
+  function newRun(me) {
+    save.run = { me, foes: shuffle(IDS.filter((i) => i !== me)).slice(0, 5), arenas: shuffle(PLACES).slice(0, 5), n: 0, throws: 0, hits: 0, self: 0, gone: 0, life: 0 };
+    keep();
+    versus();
+  }
+  async function versus() {
+    mode = "run";
+    const run = save.run, foe = run.foes[run.n], arena = run.arenas[run.n];
+    leave();
+    show("vs");
+    $("vs-me").innerHTML = hero(run.me);
+    $("vs-foe").innerHTML = hero(foe);
+    $("vs-n").textContent = `Fight ${run.n + 1} of 5`;
+    $("vs-t").textContent = CAST[foe].name;
+    $("vs-bio").textContent = CAST[foe].bio;
+    $("vs-place").textContent = T.ARENAS[arena].name;
+    $("vs-joke").textContent = T.ARENAS[arena].joke;
+    T.need(run.me, foe);
+    await T.needArena(arena);
+    if (screen === "vs" && save.run === run) game.setArena(arena); // the place appears behind the card
+  }
+  // Adds a finished fight to the run. Returns how many are won.
+  function score(w) {
+    const run = save.run;
+    if (mode !== "run") return 0;
+    const f = game.fighters[0];
+    for (const k of ["throws", "hits", "self"]) run[k] += f.stats[k];
+    if (w === 0) {
+      run.gone += game.gone;
+      run.life += f.life;
+      run.n++;
+    }
+    const n = run.n;
+    if (n === 5) {
+      report = Object.assign({ record: !save.best || run.throws < save.best }, run);
+      if (report.record) save.best = run.throws;
+      save.run = null;
+    }
+    keep();
+    return n;
+  }
+  async function showReport() {
+    await T.need(`${report.me}-hero`);
+    if (document.fonts && document.fonts.load) await Promise.all(["800 66px Rubik", "600 30px Rubik"].map((f) => document.fonts.load(f))).catch(() => {});
+    const g = T.drawReport($("report"), report, game.arenaId), name = CAST[report.me].name;
+    leave();
+    show("report");
+    $("report").setAttribute("aria-label", `Report card. ${g.rows.map((q) => `${q[0]}: ${q[1]}`).join(". ")}. ${report.throws} throws. ${g.remark}`);
+    $("report-l").textContent = report.record ? `${report.throws} throws. Your best yet!` : `${report.throws} throws. Your best is ${save.best}.`;
+    $("share-s").textContent = "";
+    report.text = `Throwback Attack report card: ${name} beat 5 opponents in ${report.throws} throws.\n${g.rows.map((q) => `${q[0]}: ${q[1]}`).join("\n")}\nhttps://memoryleakgames.com/throwback-attack/`;
+    report.file = null;
+    $("save-pic").hidden = true;
+    try { // opened from disk, browsers refuse to save a canvas with pictures on it
+      $("report").toBlob((b) => { if (b) { report.file = new File([b], "throwback-attack-report-card.png", { type: "image/png" }); $("save-pic").hidden = false; } });
+    } catch (e) { /* no picture to save */ }
+  }
+  $("share").onclick = async () => {
+    const say = (t) => { $("share-s").textContent = t; };
+    if (navigator.share && touch.matches) {
+      const pic = report.file && navigator.canShare && navigator.canShare({ files: [report.file] });
+      try { await navigator.share(pic ? { text: report.text, files: [report.file] } : { text: report.text }); return; } catch (e) { if (e.name === "AbortError") return; }
+    }
+    try { await navigator.clipboard.writeText(report.text); say("Copied. Paste it anywhere."); } catch (e) { say("Couldn't copy. Try Save picture."); }
+  };
+  $("save-pic").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(report.file);
+    a.download = report.file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
+  $("report-quit").onclick = home;
+  $("report-new").onclick = () => startRun();
+
+  // ---- choosing a figure: a shelf of small packs and one big one
+  let picking = null; // { title, key, go, back, done }
+  function pick(p) { picking = p; packs(); show("pick"); }
+  function packs() {
+    const id = save[picking.key], c = CAST[id];
+    const mini = (i) => `<button type="button" class="mini ${CAST[i].era}" data-id="${i}" aria-pressed="${i === id}" aria-label="${CAST[i].name}">${hero(i)}</button>`;
+    const row = (era, label) => `<div class="row"><b class="era">${label}</b>${IDS.filter((i) => CAST[i].era === era).map(mini).join("")}</div>`;
+    if (!$("packs").childElementCount) $("packs").innerHTML = row("then", "Then") + row("now", "Now");
+    for (const b of $("packs").querySelectorAll(".mini")) b.setAttribute("aria-pressed", b.dataset.id === id);
+    $("pack").className = `pack ${c.era}`;
+    $("pack").innerHTML = `<span class="hook"></span><strong>${c.name}</strong><span class="blister">${hero(id)}</span>
+      <span class="bio">${c.bio}</span><span class="with">${T.SPECIALS[id].map((w) => `<span><i style="${T.thingStyle(w.id)}"></i>${w.name}</span>`).join("")}</span><span class="perks">${c.pack.map((q) => `<span>${q}</span>`).join("")}</span>`;
+    $("pick-t").textContent = picking.title;
+    $("pick-go").textContent = picking.go;
+  }
+  $("packs").onclick = (e) => { const b = e.target.closest(".mini"); if (b) { save[picking.key] = b.dataset.id; sound.clack(); packs(); } };
+  $("pick-any").onclick = () => { save[picking.key] = T.pickOf(IDS.filter((i) => i !== save[picking.key] && i !== (picking.key === "foe" && save.pick))); sound.clack(); packs(); };
+  $("pick-go").onclick = () => { keep(); sound.pick(); picking.done(); };
+  $("pick-back").onclick = () => picking.back();
+
+  const startRun = () => { mode = "run"; pick({ title: "Pick your figure", key: "pick", go: "Let's go", back: home, done: () => newRun(save.pick) }); };
+  function choose(m) {
+    mode = m;
+    const first = () => pick({ title: m === "two" ? "Player 1" : "Pick your figure", key: "pick", go: "Next", back: home, done: second });
+    const second = () => pick({ title: m === "two" ? "Player 2" : "Pick their figure", key: "foe", go: "Next", back: first, done: setup });
+    $("setup-back").onclick = second;
+    first();
   }
 
-  // ---- choosing a figure: toy packs on a shelf
-  function packs() {
-    $("packs").innerHTML = T.FIGURES.map((id) => {
-      const c = CAST[id];
-      return `<button type="button" class="pack ${c.era}" data-id="${id}" aria-pressed="${id === save.pick}"><span class="hook"></span>
-        <b class="era">${c.era === "then" ? "Then" : "Now"}</b><strong>${c.name}</strong>
-        <span class="blister"><img src="art/${id}-hero.webp?v=${T.V}" alt=""></span>
-        <span class="info"><span class="bio">${c.bio}</span><span class="with">${T.SPECIALS[id].map((w) => `<i style="${T.thingStyle(w.id)}" title="${w.name}"></i>`).join("")}</span><span class="perks">${c.pack.map((p) => `<span>${p}</span>`).join("")}</span></span></button>`;
-    }).join("");
-    $("pick-t").textContent = two ? "Player 1, pick a side" : "Pick a side";
-    $("levels").hidden = two;
+  // ---- choosing a place
+  function setup() {
+    $("places").innerHTML = ["any", ...PLACES].map((a) => `<button type="button" data-id="${a}" aria-pressed="${a === place}" ${a === "any" ? "" : `style="background-image:url(art/${a}-small.webp?v=${T.V})"`}><b>${a === "any" ? "Surprise me" : T.ARENAS[a].name}</b></button>`).join("");
+    $("lv").hidden = mode === "two";
     $("levels").innerHTML = TEXT.levels.map((l, i) => `<button type="button" data-n="${i}" aria-pressed="${i === save.level}">${l[0]}</button>`).join("");
-    $("level-tip").textContent = two ? "Player 2 gets the other one. Take turns on this device." : TEXT.levels[save.level][1];
+    $("level-tip").textContent = TEXT.levels[save.level][1];
+    if (screen !== "setup") show("setup");
   }
-  $("packs").onclick = (e) => { const b = e.target.closest(".pack"); if (b) { save.pick = b.dataset.id; sound.clack(); packs(); } };
-  $("levels").onclick = (e) => { if (e.target.dataset.n) { save.level = +e.target.dataset.n; sound.pick(); packs(); } };
-  const choose = (n) => { two = n; packs(); show("pick"); };
+  $("places").onclick = (e) => { const b = e.target.closest("button"); if (b) { place = b.dataset.id; sound.pick(); setup(); } };
+  $("levels").onclick = (e) => { if (e.target.dataset.n) { save.level = +e.target.dataset.n; sound.pick(); setup(); } };
+  $("setup-go").onclick = () => fight({ arena: place === "any" ? T.pickOf(PLACES) : place, me: save.pick, foe: save.foe, skill: mode === "two" ? null : T.LEVELS[save.level] });
 
   // ---- weapon menu
   function weapons() {
@@ -136,15 +262,17 @@
   $("assist").onclick = (e) => { if (e.target.dataset.n) { game.assist = save.assist = +e.target.dataset.n; keep(); options(); } };
   $("mute").onclick = mute;
   $("menu-close").onclick = () => { show(back); if (document.activeElement) document.activeElement.blur(); };
-  $("menu-quit").onclick = () => { leave(); show("title"); };
+  $("menu-quit").onclick = home;
   $("menu-btn").onclick = () => menu("fight");
   $("go-help").onclick = () => menu("title");
-  $("go-one").onclick = () => choose(false);
-  $("go-two").onclick = () => choose(true);
-  $("pick-back").onclick = () => show("title");
-  $("pick-go").onclick = fight;
-  $("again").onclick = fight;
-  $("over-quit").onclick = () => { leave(); choose(two); };
+  $("go-run").onclick = () => (save.run ? versus() : startRun());
+  $("go-new").onclick = startRun;
+  $("go-quick").onclick = () => choose("quick");
+  $("go-two").onclick = () => choose("two");
+  $("vs-go").onclick = () => { const run = save.run; fight({ arena: run.arenas[run.n], me: run.me, foe: run.foes[run.n], skill: T.ladderSkill(run.n) }); };
+  $("vs-quit").onclick = home;
+  $("again").onclick = () => next();
+  $("over-quit").onclick = () => { if (mode === "run") home(); else { leave(); choose(mode); } };
   if (document.documentElement.requestFullscreen) {
     $("full").hidden = false;
     $("full").onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
@@ -157,7 +285,8 @@
     if (e.code === "KeyM") { if (!e.repeat) mute(); return; }
     if ($("weapons").open) { if (e.code === "KeyW") $("weapons").close(); return; }
     if (e.key === "Escape") {
-      if (screen === "fight") { if (game.state !== "over") menu("fight"); } else if (screen === "menu") show(back); else if (screen === "pick") show("title");
+      if (document.body.classList.contains("loading")) return;
+      if (screen === "fight") { if (game.state !== "over") menu("fight"); } else if (screen === "menu") show(back); else if (screen === "pick") picking.back(); else if (screen === "setup") $("setup-back").click();
       return;
     }
     if (screen !== "fight") return;
@@ -192,5 +321,6 @@
 
   fit(); // first, so the ground is painted at the right detail
   show("title");
-  T.ready = T.loadArt().then(() => { game.setArena("mall"); fit(); });
+  const opening = save.run ? save.run.arenas[save.run.n] : T.pickOf(PLACES);
+  T.ready = Promise.all([T.needArena(opening), T.need("things", "fire")]).then(() => { if (!game.arena) game.setArena(opening); fit(); });
 })();

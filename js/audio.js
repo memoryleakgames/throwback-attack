@@ -71,7 +71,6 @@
     pick() { S.hiss(3200, 2, 0.06, 0.2); S.tone(520, 660, 0.07, 0.14); },
     toss() { S.hiss(700, 1.2, 0.22, 0.45, 0, "bandpass", 2600); },
     boing() { S.tone(170, 420, 0.16, 0.32, "sine"); },
-    tramp() { S.tone(120, 520, 0.32, 0.4, "sine"); S.tone(240, 700, 0.3, 0.12, "triangle", 0.03); },
     // An explosion: a crack, a deep thump, a long rumble and falling grit. size 0-3
     boom(size) {
       S.hiss(2600, 0.6, 0.05, 0.9, 0, "highpass", 900);

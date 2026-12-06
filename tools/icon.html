@@ -1,21 +1,20 @@
 <!DOCTYPE html>
-<!-- App icon: the Skater's face behind a torn cardboard edge. ?s=512 size, &bg=0 transparent (favicon). Render: python tools/make_images.py -->
-<html lang="en"><head><meta charset="utf-8"><title>Throwback Attack icon</title><style>body{margin:0;overflow:hidden}canvas{display:block}</style></head>
+<!-- App icon: Then against Now, with an explosion between them. ?s=512 size. Render: python tools/make_images.py -->
+<html lang="en"><head><meta charset="utf-8"><title>Throwback Attack icon</title><base href="../"><style>body{margin:0;overflow:hidden}canvas{display:block}</style></head>
 <body><canvas id="c"></canvas>
-<script src="../js/paper.js"></script><script src="../js/writing.js"></script><script src="../js/audio.js"></script>
-<script src="../js/terrain.js"></script><script src="../js/fighters.js"></script><script src="../js/throws.js"></script>
+<script>window.TA = { V: 0 };</script><script src="js/arenas.js"></script><script src="js/writing.js"></script><script src="js/toys.js"></script>
 <script>
-const q = new URLSearchParams(location.search), s = +(q.get("s") || 512), T = TA, P = T.paper;
-const cv = document.getElementById("c"), big = P.layer(512, 512), c = big.getContext("2d");
-if (q.get("bg") === "0") {
-  P.stamp(c, T.throwArt("floppy"), 256, 256, { scale: 11, lift: 0 });
-} else {
-  c.fillStyle = "#59b6a7"; c.fillRect(0, 0, 512, 512);
-  c.fillStyle = c.createPattern(P.fibres(), "repeat"); c.fillRect(0, 0, 512, 512);
-  T.drawFighter(c, "skater", 205, 630, { size: 3.9, res: 5, aim: 0.75, mood: "glee", lift: 12 });
-  P.stamp(c, T.throwArt("floppy"), 375, 165, { scale: 3.4, rot: 0.35, lift: 14 });
-  P.sheet(c, "#d7607a", P.poly(-20, 440, 70, 418, 130, 446, 210, 424, 300, 452, 390, 420, 460, 442, 540, 416, 540, 560, -20, 560), { lift: 12 });
-}
-cv.width = cv.height = s;
-const d = cv.getContext("2d"); d.imageSmoothingQuality = "high"; d.drawImage(big, 0, 0, s, s);
+const s = +(new URLSearchParams(location.search).get("s") || 512), T = TA, tiny = s < 64;
+const big = document.createElement("canvas"), c = big.getContext("2d"), cv = document.getElementById("c");
+big.width = big.height = 512;
+T.need("skater", "remote", "fire").then(() => {
+  c.fillStyle = "#c9222c"; c.fillRect(0, 0, 512, 512);
+  c.fillStyle = "#1f5fc4"; c.beginPath(); c.moveTo(330, 0); c.lineTo(512, 0); c.lineTo(512, 512); c.lineTo(182, 512); c.fill();
+  if (!tiny) c.drawImage(T.art.fire, 1 * 256, 256, 256, 256, -84, -130, 680, 680);
+  const head = (id, x, y, k, face, mood) => { c.save(); c.translate(x, y); c.scale(face, 1); c.rotate(-0.12); T.drawPart(c, id, mood, k, 0, 7.4); c.restore(); };
+  if (!tiny) head("remote", 384, 190, 50, -1, "hurt");
+  head("skater", tiny ? 256 : 158, tiny ? 300 : 352, tiny ? 118 : 66, 1, "glee");
+  cv.width = cv.height = s;
+  const d = cv.getContext("2d"); d.imageSmoothingQuality = "high"; d.drawImage(big, 0, 0, s, s);
+});
 </script></body></html>

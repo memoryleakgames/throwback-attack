@@ -47,8 +47,8 @@
         });
       }
     },
-    geyser(x, y) {
-      for (let i = 0; i < 70; i++) this.add({ type: "drop", x: x + rand(-14, 14), y, vx: rand(-110, 110), vy: rand(-900, -250), size: rand(4, 13), life: rand(0.9, 1.9), t: -i * 0.012 });
+    geyser(x, y, cols) {
+      for (let i = 0; i < 70; i++) this.add({ type: "drop", col: cols[i % 3 ? 0 : 1], x: x + rand(-14, 14), y, vx: rand(-110, 110), vy: rand(-900, -250), size: rand(4, 13), life: rand(0.9, 1.9), t: -i * 0.012 });
     },
 
     moveFx(dt) {
@@ -127,7 +127,7 @@
         const m = T.partMiddle(b.part);
         c.scale(b.face, 1);
         T.drawPart(c, b.fig, b.part, T.TALL / 10, m[0], m[1]);
-      } else if (T.artOk("rubble")) c.drawImage(T.art.rubble, b.cell * 48, b.row * 48, 48, 48, -b.s / 2, -b.s / 2, b.s, b.s);
+      } else if (T.artOk(`${this.arenaId}-rubble`)) c.drawImage(T.art[`${this.arenaId}-rubble`], b.cell * 48, b.row * 48, 48, 48, -b.s / 2, -b.s / 2, b.s, b.s);
       c.restore();
     },
 
@@ -170,7 +170,7 @@
           c.stroke();
         } else if (e.type === "drop") {
           c.globalAlpha = Math.min(1, (1 - k) * 2.5);
-          c.fillStyle = e.size > 9 ? "#f3dcb8" : "#7a3b1c";
+          c.fillStyle = e.col;
           c.beginPath();
           c.arc(0, 0, e.size / 2, 0, 6.2832);
           c.fill();

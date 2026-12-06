@@ -32,7 +32,7 @@
     render() {
       const c = this.ctx, cw = this.canvas.width, ch = this.canvas.height, d = this.d;
       if (!this.poster) { // scaled once, so each frame is a plain copy
-        const name = `${this.arena.art}-poster`, art = T.art[name], p = (this.poster = document.createElement("canvas"));
+        const name = `${this.arenaId}-poster`, art = T.art[name], p = (this.poster = document.createElement("canvas"));
         p.width = Math.round(cw * 1.06);
         p.height = Math.round(ch * 1.06);
         if (T.artOk(name)) {

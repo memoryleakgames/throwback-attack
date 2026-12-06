@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <title>Throwback Attack · MemoryLeak Games</title>
-  <meta name="description" content="The past and the present throw things at each other as action figures, and the playset falls down. One or two players. Free in your browser.">
+  <meta name="description" content="The past and the present throw things at each other as action figures, and the playset falls down. 12 figures, 6 playsets, one or two players. Free in your browser.">
   <meta name="theme-color" content="#4C5966">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -30,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=11">
+  <link rel="stylesheet" href="css/styles.css?v=13">
 </head>
 <body class="on-menu on-title">
   <canvas id="game" role="img" aria-label="Throwback Attack: two action figures on breakable ground in front of a poster"></canvas>
@@ -57,6 +57,7 @@
   </div>
   <p class="sr-only" id="live" aria-live="polite"></p>
   <p id="fps" hidden></p>
+  <p id="unpack">Unpacking…</p>
 
   <dialog id="weapons" aria-labelledby="weapons-t">
     <div class="dh"><h2 id="weapons-t">Choose a weapon</h2><button type="button" id="weapons-x" aria-label="Close">✕</button></div>
@@ -69,11 +70,13 @@
         <p class="kicker">MemoryLeak Games presents</p>
         <h1>Throwback Attack</h1>
         <p>The past and the present finally throw things at each other.</p>
+        <p id="best"></p>
       </div>
       <div class="btns">
-        <button type="button" class="btn primary" id="go-one">Play</button>
+        <button type="button" class="btn primary" id="go-run">Play</button>
+        <button type="button" class="btn" id="go-quick">Quick match</button>
         <button type="button" class="btn" id="go-two">2 players</button>
-        <button type="button" class="btn small" id="go-help">How to play</button>
+        <div class="pair"><button type="button" class="btn small" id="go-new" hidden>New run</button><button type="button" class="btn small" id="go-help">How to play</button></div>
       </div>
     </div>
   </section>
@@ -81,20 +84,60 @@
   <section class="screen" id="s-pick" hidden>
     <div class="shelf">
       <div class="packs" id="packs" role="group" aria-label="Figures"></div>
+      <div id="pack" class="pack" aria-live="polite"></div>
       <div class="card side">
         <h2 id="pick-t"></h2>
-        <div id="levels" role="group" aria-label="Difficulty"></div>
-        <p id="level-tip"></p>
-        <button type="button" class="btn primary" id="pick-go">Fight</button>
+        <button type="button" class="btn primary" id="pick-go"></button>
+        <button type="button" class="btn small" id="pick-any">Surprise me</button>
         <button type="button" class="btn small" id="pick-back">Back</button>
       </div>
+    </div>
+  </section>
+
+  <section class="screen" id="s-setup" hidden>
+    <div class="card setup">
+      <div id="places" role="group" aria-label="Place"></div>
+      <div class="side">
+        <h2>Pick a place</h2>
+        <div id="lv"><div id="levels" role="group" aria-label="Difficulty"></div><p id="level-tip"></p></div>
+        <button type="button" class="btn primary" id="setup-go">Fight</button>
+        <button type="button" class="btn small" id="setup-back">Back</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="s-vs" hidden>
+    <div class="card vs">
+      <div class="stand" id="vs-me"></div>
+      <div class="middle">
+        <p class="kicker" id="vs-n"></p>
+        <h2 id="vs-t"></h2>
+        <p id="vs-bio"></p>
+        <p><b id="vs-place"></b><br><span id="vs-joke"></span></p>
+        <div class="pair"><button type="button" class="btn primary" id="vs-go">Fight</button><button type="button" class="btn small" id="vs-quit">Menu</button></div>
+      </div>
+      <div class="stand foe" id="vs-foe"></div>
     </div>
   </section>
 
   <section class="screen low" id="s-over" hidden>
     <div class="card split">
       <div><h2 id="over-t"></h2><p id="over-l"></p></div>
-      <div class="btns"><button type="button" class="btn primary" id="again">Play again</button><button type="button" class="btn small" id="over-quit">Change figures</button></div>
+      <div class="btns"><button type="button" class="btn primary" id="again"></button><button type="button" class="btn small" id="over-quit"></button></div>
+    </div>
+  </section>
+
+  <section class="screen" id="s-report" hidden>
+    <div class="final">
+      <canvas id="report" width="1080" height="1080" role="img"></canvas>
+      <div class="card side">
+        <h2>Class dismissed</h2>
+        <p id="report-l"></p>
+        <button type="button" class="btn primary" id="share">Share</button>
+        <button type="button" class="btn small" id="save-pic" hidden>Save picture</button>
+        <div class="pair"><button type="button" class="btn small" id="report-new">New run</button><button type="button" class="btn small" id="report-quit">Menu</button></div>
+        <p id="share-s" role="status"></p>
+      </div>
     </div>
   </section>
 
@@ -115,18 +158,19 @@
       </div>
     </div>
   </section>
-  <div id="turn-phone"><div class="card"><h2>Turn your phone sideways</h2><p>The food court is wider than that.</p></div></div>
+  <div id="turn-phone"><div class="card"><h2>Turn your phone sideways</h2><p>These playsets are wider than that.</p></div></div>
 
-  <script>window.TA = { V: 11 };</script>
-  <script src="js/arenas.js?v=11"></script>
-  <script src="js/writing.js?v=11"></script>
-  <script src="js/audio.js?v=11"></script>
-  <script src="js/toys.js?v=11"></script>
-  <script src="js/terrain.js?v=11"></script>
-  <script src="js/game.js?v=11"></script>
-  <script src="js/fx.js?v=11"></script>
-  <script src="js/render.js?v=11"></script>
-  <script src="js/main.js?v=11"></script>
+  <script>window.TA = { V: 13 };</script>
+  <script src="js/arenas.js?v=13"></script>
+  <script src="js/writing.js?v=13"></script>
+  <script src="js/audio.js?v=13"></script>
+  <script src="js/toys.js?v=13"></script>
+  <script src="js/terrain.js?v=13"></script>
+  <script src="js/game.js?v=13"></script>
+  <script src="js/fx.js?v=13"></script>
+  <script src="js/render.js?v=13"></script>
+  <script src="js/card.js?v=13"></script>
+  <script src="js/main.js?v=13"></script>
   <script src="https://memoryleakgames.com/brand/arcade-bar.js" data-mode="corner" data-corner="top-left" defer></script>
   <script src="https://memoryleakgames.com/brand/home-screen-tip.js" defer></script>
   <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4a791e67596e4e0abd8a92e2fd5c1e85"}'></script>

@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 EDGE = Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
 
 
-def shot(page, query, out, w, h, transparent=False):
+def shot(page, query, out, w, h):
     out.parent.mkdir(parents=True, exist_ok=True)
     if out.exists():
         out.unlink()
@@ -18,8 +18,6 @@ def shot(page, query, out, w, h, transparent=False):
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as prof:
         args = [str(EDGE), "--headless", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={prof}",
                 f"--window-size={w},{h}", "--virtual-time-budget=5000", f"--screenshot={out}", url]
-        if transparent:
-            args.insert(4, "--default-background-color=00000000")
         subprocess.run(args, check=True, capture_output=True, timeout=60)
         for _ in range(40):  # Edge may write the file a moment after it returns.
             if out.exists() and out.stat().st_size > 0:
@@ -33,9 +31,8 @@ def main():
         sys.exit("Edge not found.")
     shot("social/card.html", "", ROOT / "images" / "social-card.png", 1200, 630)
     shot("social/card.html", "shot", ROOT / "images" / "home-card.png", 1200, 675)
-    for s in (512, 192, 180):
+    for s in (512, 192, 180, 32):
         shot("tools/icon.html", f"s={s}", ROOT / "icons" / f"icon-{s}.png", s, s)
-    shot("tools/icon.html", "s=32&bg=0", ROOT / "icons" / "icon-32.png", 32, 32, transparent=True)
 
 
 if __name__ == "__main__":
