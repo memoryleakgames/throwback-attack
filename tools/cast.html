@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><!-- Every character in each mood, for checking the art. -->
+<style>body{margin:0;background:#8fcfc6}canvas{display:block}</style><canvas id="c" width="1400" height="900"></canvas>
+<script src="../js/paper.js"></script><script src="../js/fighters.js"></script>
+<script>const c=document.getElementById('c').getContext('2d');Object.keys(TA.FIGHTERS).forEach((id,i)=>{const x=120+(i%6)*230,y=250+Math.floor(i/6)*440;
+TA.drawFighter(c,id,x,y,{size:1.35,res:2,aim:.5});TA.drawFighter(c,id,x-45,y+165,{size:.8,mood:'hurt',aim:-.5});TA.drawFighter(c,id,x+65,y+165,{size:.8,mood:'glee',aim:1.2,face:-1});});</script>

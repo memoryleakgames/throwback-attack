@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<!-- Source of images/social-card.png (1200x630) and, with ?shot, images/home-card.png (1200x675). Render: python tools/make_images.py -->
+<html lang="en"><head><meta charset="utf-8"><title>Throwback Attack preview</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>body{margin:0;font-family:Rubik,sans-serif}canvas{display:block}</style></head><body><canvas id="c"></canvas>
+<script src="../js/paper.js"></script><script src="../js/writing.js"></script><script src="../js/audio.js"></script>
+<script src="../js/terrain.js"></script><script src="../js/fighters.js"></script><script src="../js/throws.js"></script>
+<script src="../js/arenas.js"></script><script src="../js/card.js"></script>
+<script>
+Promise.all(["800", "700", "600"].map((w) => document.fonts.load(`${w} 40px Rubik`))).finally(() =>
+  TA.drawPreview(document.getElementById("c"), 1200, location.search === "?shot" ? 675 : 630));
+</script></body></html>

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!-- App icon: the Skater's face behind a torn cardboard edge. ?s=512 size, &bg=0 transparent (favicon). Render: python tools/make_images.py -->
+<html lang="en"><head><meta charset="utf-8"><title>Throwback Attack icon</title><style>body{margin:0;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script src="../js/paper.js"></script><script src="../js/writing.js"></script><script src="../js/audio.js"></script>
+<script src="../js/terrain.js"></script><script src="../js/fighters.js"></script><script src="../js/throws.js"></script>
+<script>
+const q = new URLSearchParams(location.search), s = +(q.get("s") || 512), T = TA, P = T.paper;
+const cv = document.getElementById("c"), big = P.layer(512, 512), c = big.getContext("2d");
+if (q.get("bg") === "0") {
+  P.stamp(c, T.throwArt("floppy"), 256, 256, { scale: 11, lift: 0 });
+} else {
+  c.fillStyle = "#59b6a7"; c.fillRect(0, 0, 512, 512);
+  c.fillStyle = c.createPattern(P.fibres(), "repeat"); c.fillRect(0, 0, 512, 512);
+  T.drawFighter(c, "skater", 205, 630, { size: 3.9, res: 5, aim: 0.75, mood: "glee", lift: 12 });
+  P.stamp(c, T.throwArt("floppy"), 375, 165, { scale: 3.4, rot: 0.35, lift: 14 });
+  P.sheet(c, "#d7607a", P.poly(-20, 440, 70, 418, 130, 446, 210, 424, 300, 452, 390, 420, 460, 442, 540, 416, 540, 560, -20, 560), { lift: 12 });
+}
+cv.width = cv.height = s;
+const d = cv.getContext("2d"); d.imageSmoothingQuality = "high"; d.drawImage(big, 0, 0, s, s);
+</script></body></html>
