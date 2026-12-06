@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<!-- Art direction mock-up, round 3 (6 Dec 2026): vector mall, plastic action figures, realistic destruction. 1600x900. ?card = the figures in their packaging. -->
+<html lang="en"><head><meta charset="utf-8"><title>Throwback Attack toys</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#111;font-family:Rubik}canvas{display:block}</style></head><body><canvas id="c" width="1600" height="900"></canvas>
+<script src="figures.js"></script>
+<script>
+const W = 1600, H = 900, main = document.getElementById("c"), c = main.getContext("2d");
+let seed = 5; const R = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, r = (a, b) => a + R() * (b - a);
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), step = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); };
+const layer = (w = W, h = H) => Object.assign(document.createElement("canvas"), { width: w, height: h });
+const rect = (col, x, y, w, h) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+const poly = (col, ...p) => { c.fillStyle = col; c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); c.fill(); };
+const lin = (x0, y0, x1, y1, ...s) => { const g = c.createLinearGradient(x0, y0, x1, y1); s.forEach((k, i) => g.addColorStop(i / (s.length - 1), k)); return g; };
+// ---- noise
+const N = new Float32Array(65536); for (let i = 0; i < 65536; i++) N[i] = R();
+const vn = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y); let u = x - xi, v = y - yi; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const at = (a, b) => N[((b & 255) << 8) | (a & 255)]; return (at(xi, yi) * (1 - u) + at(xi + 1, yi) * u) * (1 - v) + (at(xi, yi + 1) * (1 - u) + at(xi + 1, yi + 1) * u) * v; };
+const fbm = (x, y, o = 5) => { let s = 0, a = 0.5; for (let i = 0; i < o; i++) { s += vn(x, y) * a; x = x * 2.03 + 17.1; y = y * 2.03 + 9.7; a *= 0.5; } return s; };
+
+// ---- the mall: clean vector art, one-point perspective, built at the wrong scale on purpose
+function palm(x, y, k) { c.save(); c.translate(x, y); c.scale(k, k); poly("#c9826b", -9, 0, -5, -210, 5, -210, 9, 0); poly("#a9634f", 2, 0, 1, -210, 5, -210, 9, 0); for (const [a, col] of [[-2.9, "#1f7f78"], [-0.25, "#1f7f78"], [-2.3, "#2a9d8f"], [-0.85, "#2a9d8f"], [-1.57, "#41b8a4"], [-2.65, "#41b8a4"], [-0.5, "#41b8a4"]]) { c.save(); c.translate(0, -210); c.rotate(a); c.fillStyle = col; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(62, -34, 130, 22); c.quadraticCurveTo(60, 6, 0, 8); c.fill(); c.restore(); } poly("#f4efe4", -62, 0, 62, 0, 52, 46, -52, 46); poly("#e0d4c6", 10, 0, 62, 0, 52, 46, 14, 46); c.restore(); }
+const poster = new Image(); poster.src = "../images/looks/mall-poster.jpg";
+function backdrop() { // the fold-out poster, knocked back a little so the fight reads
+  c.imageSmoothingQuality = "high"; c.filter = "blur(1.3px)"; c.drawImage(poster, 0, 0, W, H); c.filter = "none"; rect(lin(0, 0, 0, H, "rgba(44,36,92,.30)", "rgba(44,36,92,.44)"), 0, 0, W, H);
+}
+function oldBackdrop() {
+  const vx = 800, vy = 430;
+  rect(lin(0, 0, 0, 620, "#ff9e8a", "#ffc9a0", "#ffe9c4"), 0, 0, W, H);
+  // barrel skylight
+  poly(lin(0, 0, 0, 330, "#4cc0d8", "#a9e6e4"), 330, 0, 1270, 0, 1010, 250, 590, 250);
+  c.lineWidth = 9; c.strokeStyle = "#fff6e6"; for (let i = 0; i <= 8; i++) { c.beginPath(); c.moveTo(330 + i * 117.5, 0); c.lineTo(590 + i * 52.5, 250); c.stroke(); }
+  for (const t of [0.0, 0.3, 0.54, 0.73, 0.88, 1]) { c.lineWidth = 9 - t * 5; c.beginPath(); c.moveTo(330 + 260 * t, 250 * t); c.lineTo(1270 - 260 * t, 250 * t); c.stroke(); }
+  // far end: round window and department store
+  rect("#f7b7a3", 590, 250, 420, 420); rect("#f39c8f", 590, 250, 420, 46);
+  c.fillStyle = "#ffe7b8"; c.beginPath(); c.arc(800, 372, 62, 0, 7); c.fill(); c.strokeStyle = "#e8746f"; c.lineWidth = 8; c.stroke(); c.lineWidth = 4; c.beginPath(); c.moveTo(738, 372); c.lineTo(862, 372); c.moveTo(800, 310); c.lineTo(800, 434); c.stroke();
+  rect("#7c4f9e", 640, 462, 320, 190); rect("#9868ba", 640, 462, 320, 44); c.font = "800 27px Rubik"; c.textAlign = "center"; c.fillStyle = "#ffe9c4"; c.fillText("EVERYTHING MUST GO", 800, 494, 296);
+  // side walls in perspective, two floors of shops
+  const L = (x, y, side) => [side < 0 ? x : W - x, y], at = (u, v, side) => { const k = 1 / (1 + u * 1.72), x = vx - 800 * k; return L(x, vy + (v - vy) * (k * 1.0), side); };
+  const quad = (u0, u1, v0, v1, s, col) => poly(col, ...at(u0, v0, s), ...at(u1, v0, s), ...at(u1, v1, s), ...at(u0, v1, s));
+  const names = [["PRETZEL PLACE", "BEEPER BARN", "CLOSED"], ["PHONE CASES", "ALSO CLOSED", "CANDLES"]];
+  for (const s of [-1, 1]) {
+    quad(0, 1.62, -330, 1200, s, s < 0 ? "#f5a892" : "#f9b79d");
+    const cols = ["#e85d75", "#3aa6a0", "#7c4f9e"], glass = ["#ffe3ad", "#c9f0e6", "#f6cfe4"];
+    for (let i = 0; i < 3; i++) {
+      const a = i * 0.5 + 0.06, b = a + 0.4;
+      quad(a, b, -200, 160, s, "#fff0d6"); quad(a + 0.03, b - 0.03, -150, 160, s, ["#66c3c4", "#f08a7e", "#a583c9"][i]); quad(a + 0.05, a + 0.2, -110, 160, s, "#ffffff55");
+      quad(a, b, 430, 560, s, cols[(i + (s > 0 ? 1 : 0)) % 3]); quad(a, b, 548, 560, s, "#00000022");
+      quad(a, b, 560, 1200, s, glass[(i + (s > 0 ? 1 : 0)) % 3]);
+      for (const v of [680, 800, 920]) { quad(a + 0.02, b - 0.02, v, v + 14, s, "#c98a6d"); for (let k = 0; k < 6; k++) quad(a + 0.035 + k * 0.058, a + 0.07 + k * 0.058, v - 58 + (k % 3) * 9, v, s, ["#e85d75", "#3aa6a0", "#f6b13d", "#7c4f9e"][(k + i + (v / 120 | 0)) % 4]); }
+      const p = at(a + 0.02, 520, s), q = at(b - 0.02, 520, s), m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], w = Math.abs(q[0] - p[0]);
+      c.save(); c.translate(...m); c.transform(1, (q[1] - p[1]) / (q[0] - p[0]), 0, 1, 0, 0); c.font = `800 ${w * 0.16}px Rubik`; c.fillStyle = "#fff6e0"; c.fillText(names[s < 0 ? 0 : 1][i], 0, w * 0.015, w * 0.92); c.restore();
+    }
+    quad(0, 1.62, 230, 330, s, "#fff0d6"); quad(0, 1.62, 305, 330, s, "#e8c9a8"); // balcony edge
+    c.strokeStyle = "#2f8f8b"; for (let u = 0; u < 1.6; u += 0.035) { c.lineWidth = 4 / (1 + u * 1.7); c.beginPath(); c.moveTo(...at(u, 130, s)); c.lineTo(...at(u, 230, s)); c.stroke(); } quad(0, 1.62, 118, 138, s, "#2f8f8b");
+  }
+  // floor
+  poly("#f3d3b4", 0, H, W, H, 1010, 640, 590, 640);
+  for (let i = 0; i < 12; i += 2) poly("#eab898", 590 + i * 35, 640, 625 + i * 35, 640, -900 + (i + 1) * 283, H, -900 + i * 283, H);
+  // neon squiggle and triangle, floating for no reason, as was the law
+  c.lineWidth = 10; c.lineCap = "round"; c.strokeStyle = "#7c4f9e"; c.beginPath(); c.moveTo(690, 190); for (let i = 1; i < 6; i++) c.lineTo(690 + i * 24, 190 + (i % 2 ? -22 : 0)); c.stroke(); poly("#ffd23f", 880, 196, 914, 196, 897, 164);
+  palm(610, 610, 0.72); palm(990, 610, 0.72);
+  rect(lin(0, 420, 0, 900, "#fff3dd00", "#fff3dd77"), 0, 0, W, H); // haze, so the fight stands out
+}
+
+// ---- destructible world, shaded per pixel
+const S = new Uint8Array(W * H), M = new Uint8Array(W * H), D = new Uint16Array(W * H); // solid, material (1 tile 2 concrete 3 dirt), depth under its surface
+const ground = (x) => Math.round(690 + (x > 640 && x < 960 ? 26 : 0) - (x < 300 ? 22 : 0) - (x > 1370 ? 22 : 0));
+const HOLES = [[505, 706, 70], [575, 744, 46], [1012, 728, 76], [1088, 690, 34], [338, 486, 50], [905, 540, 48], [1120, 418, 62], [792, 604, 22]];
+function build() {
+  for (let x = 0; x < W; x++) { const g = ground(x); for (let y = g; y < H; y++) { const i = y * W + x, d = y - g; S[i] = 1; D[i] = d; M[i] = d < 15 ? 1 : d < 78 ? 2 : 3; } }
+  const slab = (x, w, y, pil) => { for (let a = x; a < x + w; a++) for (let b = y; b < y + 48; b++) if (a < W) { const i = b * W + a; S[i] = 1; D[i] = b - y; M[i] = b - y < 13 ? 1 : 2; } for (const p of pil) for (let a = p; a < p + 36; a++) for (let b = y + 48; b < ground(a); b++) { const i = b * W + a; S[i] = 1; D[i] = 30; M[i] = 2; } };
+  slab(0, 350, 470, [70, 250]); slab(1110, 490, 402, [1200, 1480]); slab(660, 260, 522, [744]);
+  for (const [hx, hy, q] of HOLES) for (let y = Math.floor(hy - q * 1.3); y < hy + q * 1.3; y++) for (let x = Math.floor(hx - q * 1.3); x < hx + q * 1.3; x++) if (x >= 0 && x < W && y < H) {
+    const i = y * W + x, a = Math.atan2(y - hy, x - hx), rough = M[i] === 2 ? 0.34 : M[i] === 1 ? 0.2 : 0.16; // concrete snaps, dirt crumbles
+    const n = vn(x / (M[i] === 2 ? 9 : 5), y / (M[i] === 2 ? 9 : 5)); if (Math.hypot(x - hx, y - hy) < q * (1 + (n - 0.5) * rough * 1.6 + (fbm(hx + Math.cos(a) * 2, hy + Math.sin(a) * 2, 3) - 0.45) * 0.3)) S[i] = 0;
+  }
+}
+const BOOM = [1130, 392];
+function shade() {
+  const e = new Float32Array(W * H).fill(0), INF = 99; // distance to the nearest edge
+  for (let i = 0; i < W * H; i++) e[i] = S[i] ? INF : 0;
+  for (let y = 1; y < H; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (e[i]) e[i] = Math.min(e[i], e[i - 1] + 1, e[i - W] + 1, e[i - W - 1] + 1.41, e[i - W + 1] + 1.41); }
+  for (let y = H - 2; y >= 0; y--) for (let x = W - 2; x > 0; x--) { const i = y * W + x; if (e[i]) e[i] = Math.min(e[i], e[i + 1] + 1, e[i + W] + 1, e[i + W + 1] + 1.41, e[i + W - 1] + 1.41); }
+  const h = new Float32Array(W * H), hurt = (x, y) => { let k = 0; for (const [a, b, q] of HOLES) k = Math.max(k, 1 - clamp((Math.hypot(x - a, y - b) - q) / (q * 0.75))); return k; };
+  const K = new Float32Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (!S[i]) continue; const k = (K[i] = hurt(x, y)), m = M[i];
+    const bev = Math.min(e[i], 7); let v = Math.sqrt(1 - (1 - bev / 7) ** 2) * 5;
+    if (m === 1) { v += k > 0.5 ? fbm(x / 6, y / 6, 3) * 5 * k : 0; if ((x % 38) < 2) v -= 1.6; }
+    else if (m === 2) { v += fbm(x / 22, y / 22, 5) * 3 + vn(x / 1.7, y / 1.7) * 0.75 + k * k * Math.abs(fbm(x / 17, y / 17, 5) - 0.48) * 46; if (vn(x / 5 + 40, y / 5) > 0.84) v -= 1.6; }
+    else { const st = fbm(x / 13, y / 10, 2); v += fbm(x / 26, y / 20, 6) * 15 + (st > 0.5 ? Math.sqrt(st - 0.5) * 17 : 0) + vn(x / 2, y / 2) * 1.1; }
+    h[i] = v; }
+  const L = layer(), lc = L.getContext("2d"), im = lc.createImageData(W, H), d = im.data, DEEP = 15;
+  const base = (i, x, y, k) => { const m = M[i]; let q;
+    if (m === 1) q = Math.floor(x / 38) % 2 ? [176, 30, 48] : [226, 212, 184];
+    else if (m === 2) { const n = fbm(x / 34 + 5, y / 34, 4), z = vn(x / 2.2, y / 2.2 + 80); q = [148 + n * 46, 143 + n * 44, 134 + n * 40].map((v) => v * (0.9 + z * 0.18)); }
+    else { const n = fbm(x / 30, y / 12, 5), st = fbm(x / 13, y / 10, 2); q = st > 0.5 ? [128 + n * 40, 112 + n * 36, 96 + n * 30] : [62 + n * 74, 40 + n * 50, 24 + n * 34]; }
+    const burn = step(0.25, 1, k + (fbm(x / 12, y / 12, 3) - 0.45) * 0.7); return q.map((v) => v * (1 - burn * 0.74)); };
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x, p = i * 4; let col, lit, fx = 0;
+    const bd = Math.hypot(x - BOOM[0], y - BOOM[1]);
+    if (S[i]) {
+      let nx = h[i - 1] - h[i + 1], ny = h[i - W] - h[i + W]; const l = Math.hypot(nx, ny, 2); nx /= l; ny /= l; const nz = 2 / l;
+      col = base(i, x, y, K[i]); lit = 0.34 + 1.0 * Math.max(0, nx * -0.42 + ny * -0.66 + nz * 0.62) * (M[i] === 3 ? 0.95 : 1); if (M[i] === 1) lit += Math.max(0, nx * -0.3 + ny * -0.62 + nz * 0.72) ** 30 * 0.5 * (1 - K[i]);
+      lit *= 1 - step(0, 170, D[i]) * 0.36; if (M[i] === 2 && D[i] < 24) lit *= 0.72 + 0.28 * step(13, 24, D[i]); if (M[i] === 3 && D[i] < 96) lit *= 0.7 + 0.3 * step(78, 96, D[i]);
+      fx = Math.max(0, (nx * (BOOM[0] - x) + ny * (BOOM[1] - y)) / (bd + 1) * 0.9 + nz * 0.5);
+    } else { // the top and far side of things, seen from slightly above
+      let k = 0; for (let q = 1; q <= DEEP; q++) if (y + q < H && S[i + q * W]) { k = q; break; } if (!k) continue;
+      const j = i + k * W, fl = D[j] < 2 && M[j] === 1; col = base(j, x + k * 0.6 * (x - 800) / 800, y + k * 3, K[j]); lit = fl ? 1.28 - k * 0.018 : (0.5 + fbm(x / 7, y / 4, 4) * 0.75) * (1 - k * 0.03); fx = 0.9;
+    }
+    const f = fx * 2.6 * Math.exp(-bd / 130);
+    d[p] = col[0] * (lit + f * 1.5); d[p + 1] = col[1] * (lit + f * 0.72); d[p + 2] = col[2] * (lit * 1.02 + f * 0.2); d[p + 3] = 255; }
+  lc.putImageData(im, 0, 0); c.drawImage(L, 0, 0);
+}
+function rebar(x, y, a, l) { c.lineCap = "round"; const x1 = x + Math.cos(a) * l, y1 = y + Math.sin(a) * l, cx = (x + x1) / 2 + r(-4, 4), cy = (y + y1) / 2 - r(2, 12); for (const [w, col, o] of [[6, "#1e120d", 0], [4, "#7a4229", 0], [1.4, "#d08b62", -1]]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.moveTo(x, y + o); c.quadraticCurveTo(cx, cy + o, x1, y1 + o); c.stroke(); } c.save(); c.setLineDash([1, 4]); c.lineWidth = 4.4; c.lineCap = "butt"; c.strokeStyle = "#3c1f1488"; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(cx, cy, x1, y1); c.stroke(); c.restore(); }
+// a broken lump with a lit face, a shaded face and grit
+function lump(x, y, q, o = {}) {
+  const kind = o.kind || (R() < 0.55 ? 2 : R() < 0.5 ? 1 : 3), b = kind === 2 ? [168, 162, 152] : kind === 3 ? [96, 66, 44] : R() < 0.5 ? [186, 36, 52] : [224, 210, 182], n = 6 + Math.floor(R() * 3), rot = r(0, 6), P = [];
+  for (let i = 0; i < n; i++) { const a = rot + i / n * 6.283, k = q * r(0.68, 1.1); P.push([Math.cos(a) * k, Math.sin(a) * k * 0.8]); }
+  const mid = [q * r(-0.25, 0.25), q * r(-0.3, 0.1)], fire = o.fire || 0;
+  c.save(); c.translate(x, y); if (o.ground) { c.fillStyle = "rgba(15,8,5,.45)"; c.beginPath(); c.ellipse(q * 0.3, q * 0.6, q * 1.15, q * 0.42, 0, 0, 7); c.fill(); }
+  if (o.blur) { c.globalAlpha = 0.16; for (let k = 1; k < 7; k++) { c.beginPath(); P.forEach((p) => c.lineTo(p[0] - o.blur[0] * k, p[1] - o.blur[1] * k)); c.fillStyle = `rgb(${b.map((v) => v * 0.5)})`; c.fill(); } c.globalAlpha = 1; }
+  P.forEach((p, i) => { const u = P[(i + 1) % n], a = Math.atan2(p[1] + u[1], p[0] + u[0]), l = 0.5 + 0.62 * Math.max(0, Math.cos(a + 2.0)), f = fire * Math.max(0, Math.cos(a - (o.fa || 0))); c.fillStyle = `rgb(${b[0] * (l + f * 1.4) | 0},${b[1] * (l + f * 0.65) | 0},${b[2] * (l + f * 0.15) | 0})`; c.strokeStyle = c.fillStyle; c.lineWidth = 0.6; c.beginPath(); c.moveTo(...mid); c.lineTo(...p); c.lineTo(...u); c.closePath(); c.fill(); c.stroke(); });
+  for (let i = 0; i < q * 1.5; i++) { c.fillStyle = R() < 0.5 ? "rgba(255,245,225,.25)" : "rgba(10,5,0,.28)"; c.fillRect(r(-q, q) * 0.6, r(-q, q) * 0.5, 1.4, 1.4); }
+  c.restore();
+}
+const floorAt = (x, y) => { x = clamp(Math.round(x), 0, W - 1); y = Math.round(y); while (y < H - 1 && !S[y * W + x]) y++; return y; };
+function rubble(x, w, from, n, big) { const a = []; for (let i = 0; i < n; i++) { const px = x + (r(0, w) + r(0, w) + r(0, w)) / 3; a.push([px, floorAt(px, from), r(1.5, big) * (R() < 0.15 ? 1.5 : 0.8)]); } a.sort((p, q) => p[1] - q[1]); for (const [px, y, q] of a) lump(px, y - q * 0.35 - (R() < 0.35 ? r(0, 7) : 0), q, { ground: 1 }); }
+// Billowing fire and smoke: lumps of gas lit like solids, hot in the cracks
+function blast(X, Y, size) {
+  const B = []; for (let i = 0; i < 60; i++) { const a = r(0, 6.283), d = Math.sqrt(R()) * size * 0.78; B.push([X + Math.cos(a) * d, Y + Math.sin(a) * d * 0.82 - d * 0.1, r(0.24, 0.42) * size, r(-0.3, 0.3) * size]); }
+  for (let i = 0; i < 16; i++) B.push([X + r(-0.45, 0.6) * size, Y - size * r(0.7, 1.35), r(0.2, 0.36) * size, r(-0.4, 0) * size]);
+  const w = Math.ceil(size * 3.6), x0 = Math.round(X - w / 2), y0 = Math.round(Y - w * 0.58), Z = new Float32Array(w * w), cv = layer(w, w), q = cv.getContext("2d"), im = q.createImageData(w, w);
+  for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const px = x0 + i, py = y0 + j, n = fbm(px / 34, py / 34, 5), wx = px + (n - 0.48) * 70, wy = py + (fbm(px / 34 + 50, py / 34, 5) - 0.48) * 70; let z = -1e3; for (const b of B) { const k = b[2] * b[2] - (wx - b[0]) ** 2 - (wy - b[1]) ** 2; if (k > 0) z = Math.max(z, Math.sqrt(k) + b[3]); } Z[j * w + i] = z > -900 ? z + fbm(px / 15, py / 15, 5) * 30 : z; }
+  for (let j = 2; j < w - 2; j++) for (let i = 2; i < w - 2; i++) { const k = j * w + i, z = Z[k]; if (z < -900) continue; const px = x0 + i, py = y0 + j;
+    const g = (a, b) => clamp((Z[a] < -900 ? z - 20 : Z[a]) - (Z[b] < -900 ? z - 20 : Z[b]), -26, 26); let nx = g(k - 2, k + 2), ny = g(k - 2 * w, k + 2 * w); const l = Math.hypot(nx, ny, 9), lit = Math.max(0, (nx * -0.5 + ny * -0.7 + 9 * 0.45) / l);
+    let avg = 0, cnt = 0; for (const o of [-9, 9, -9 * w, 9 * w]) { const v = Z[k + o]; if (v > -900) { avg += v; cnt++; } } const crack = cnt ? clamp((avg / cnt - z) / 10, -1, 1) : 0;
+    const dist = Math.hypot(px - X, (py - Y) * (py < Y ? 0.8 : 1.15)) / size, heat = clamp(1.16 - dist * 1.3 + crack * 0.34 + (fbm(px / 24 + 9, py / 24, 4) - 0.47) * 1.5, 0, 1.25);
+    const sm = 26 + lit * 92, f = [step(0.12, 0.5, heat) * 255, step(0.34, 0.86, heat) * 225, step(0.74, 1.2, heat) * 190], mixk = step(0.1, 0.42, heat), under = clamp(1 - dist * 0.8) * 60 * (1 - lit);
+    const p = k * 4, edge = Math.min(...[-4, 4, -4 * w, 4 * w].map((o) => (Z[k + o] === undefined || Z[k + o] < -900 ? 0 : 1)));
+    im.data[p] = (sm + under * 1.4) * (1 - mixk) + f[0] * mixk * (0.82 + lit * 0.3); im.data[p + 1] = (sm * 0.94 + under * 0.4) * (1 - mixk) + f[1] * mixk * (0.82 + lit * 0.3); im.data[p + 2] = sm * 0.9 * (1 - mixk) + f[2] * mixk; im.data[p + 3] = edge ? 252 : 120; }
+  q.putImageData(im, 0, 0);
+  c.save(); c.globalCompositeOperation = "screen"; let g = c.createRadialGradient(X, Y, 20, X, Y, size * 3.4); g.addColorStop(0, "rgba(255,190,90,.95)"); g.addColorStop(0.35, "rgba(255,130,40,.4)"); g.addColorStop(1, "rgba(255,90,20,0)"); c.fillStyle = g; c.fillRect(0, 0, W, H); c.restore();
+  c.drawImage(cv, x0, y0);
+  c.save(); c.globalCompositeOperation = "lighter"; g = c.createRadialGradient(X, Y + 8, 4, X, Y + 8, size * 1.05); g.addColorStop(0, "rgba(255,240,190,.8)"); g.addColorStop(0.35, "rgba(255,170,60,.3)"); g.addColorStop(1, "rgba(255,90,20,0)"); c.fillStyle = g; c.fillRect(X - size * 2, Y - size * 2, size * 4, size * 4);
+  c.restore();
+  for (let i = 0; i < 46; i++) { const a = r(-3.5, 0.35), d = size * r(1.15, 2.6); lump(X + Math.cos(a) * d, Y + Math.sin(a) * d * 0.9 + d * d / 1500, r(2.5, 11) * (R() < 0.12 ? 1.7 : 1), { blur: [Math.cos(a) * 3, Math.sin(a) * 3], fire: clamp(2.4 - d / size), fa: a + Math.PI }); }
+  c.save(); c.globalCompositeOperation = "lighter"; c.lineCap = "round"; for (let i = 0; i < 120; i++) { const a = r(0, 6.28), d = size * r(0.8, 2.5), l = r(3, 24), x = X + Math.cos(a) * d, y = Y + Math.sin(a) * d * 0.85; for (const [w, col] of [[6, "rgba(255,100,20,.18)"], [1.7, "rgba(255,215,140,.95)"]]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l + 2); c.stroke(); } } c.restore();
+}
+function dust(x, y, w, al, col = "214,200,180") { for (let i = 0; i < 26; i++) { const a = x + r(-w, w), b = y - r(0, w * 0.35), q = r(0.18, 0.5) * w, g = c.createRadialGradient(a, b, 0, a, b, q); g.addColorStop(0, `rgba(${col},${al * r(0.4, 1)})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(a - q, b - q, q * 2, q * 2); } }
+function toy(id, x, y, px, flip, o = {}) { const f = Figures.render(Figures[id](), Object.assign({ px, ss: 3 }, o)); c.save(); c.translate(x, y); c.fillStyle = "rgba(20,8,5,.38)"; c.beginPath(); c.ellipse(px * 0.9, px * 0.12, px * 2.9, px * 0.55, 0, 0, 7); c.fill(); if (flip) c.scale(-1, 1); c.rotate(o.rot || 0); c.drawImage(f, -f.width / 2, -f.foot - px * 0.45); c.restore(); }
+
+// ---- frame
+const txt = (t, x, y, f, col = "#1E2328", al = "left") => { c.font = `${f}px Rubik`; c.fillStyle = col; c.textAlign = al; c.fillText(t, x, y); };
+const lineBox = (x, y, w, h) => { c.strokeStyle = "#000"; c.lineWidth = 3; c.lineJoin = "miter"; c.strokeRect(x, y, w, h); };
+const panel = (x, y, w, h, col = "#FAF7F0") => { rect("#000", x + 5, y + 5, w, h); rect(col, x, y, w, h); lineBox(x + 1.5, y + 1.5, w - 3, h - 3); };
+function bubble(x, y, t, tip) { c.font = "700 21px Rubik"; const w = c.measureText(t).width + 32; c.lineJoin = "miter"; c.fillStyle = "#fff"; c.strokeStyle = "#000"; c.lineWidth = 3; c.beginPath(); [[x, y], [x + w, y], [x + w, y + 42], [tip + 12, y + 42], [tip, y + 60], [tip - 12, y + 42], [x, y + 42]].forEach((p) => c.lineTo(...p)); c.closePath(); c.fill(); c.stroke(); txt(t, x + 16, y + 28, "700 21"); }
+function hud(icon) {
+  [["The Skater", 100, 24, 0], ["The Remote Worker", 62, 1156, 1]].forEach(([n, l, x, k]) => { panel(x, 20, 420, 66); txt(n, x + (k ? 406 : 14), 45, "800 20", "#1E2328", k ? "right" : "left"); txt(String(l), x + (k ? 14 : 406), 45, "800 20", "#1E2328", k ? "left" : "right"); rect("#4C5966", x + 14, 56, 392, 16); const q = 392 * l / 100; rect("#22AA3A", k ? x + 406 - q : x + 14, 56, q, 16); lineBox(x + 14, 56, 392, 16); });
+  panel(620, 20, 360, 66); txt("The food court", 800, 43, "500 17", "#4C5966", "center"); txt("The Skater's turn", 800, 71, "800 23", "#1E2328", "center");
+  panel(370, 808, 860, 76); panel(386, 820, 262, 48, "#FFC845"); c.drawImage(icon, 0, 0, icon.width * 0.36, icon.height * 0.3, 396, 823, 44, 44 * (icon.height * 0.3) / (icon.width * 0.36));
+  txt("Special", 446, 839, "500 14"); txt("Jumbo soda", 446, 859, "800 19"); txt("×2  ▲", 636, 852, "800 18", "#1E2328", "right");
+  txt("Angle", 676, 840, "500 14", "#4C5966"); txt("52°", 676, 865, "800 24"); txt("Power", 756, 840, "500 14", "#4C5966"); rect("#4C5966", 756, 850, 150, 14); rect("#FF6B57", 756, 850, 108, 14); lineBox(756, 850, 150, 14); txt("72", 918, 865, "800 24");
+  panel(980, 820, 42, 46); txt("i", 1001, 851, "800 22", "#1E2328", "center"); panel(1034, 820, 42, 46); txt("♪", 1055, 851, "800 22", "#1E2328", "center"); panel(1090, 820, 124, 46, "#FF6B57"); txt("Throw", 1152, 851, "800 22", "#000", "center");
+}
+function fight() {
+  backdrop(); build(); shade();
+  rebar(278, 492, -0.1, 42); rebar(272, 507, 0.4, 40); rebar(846, 548, 0.3, 40); rebar(838, 560, 0.7, 30); rebar(428, 735, 0.1, 34); rebar(1098, 742, 3.0, 40);
+  for (const [x, y] of [[135, 390], [1405, 322]]) { const g = c.createRadialGradient(x, y, 10, x, y, 150); g.addColorStop(0, "rgba(255,236,200,.5)"); g.addColorStop(1, "rgba(255,236,200,0)"); c.save(); c.beginPath(); c.rect(0, 0, W, y + 62); c.clip(); rect(g, x - 150, y - 150, 300, 300); c.restore(); }
+  toy("skater", 130, 466, 14); toy("remote", 1405, 398, 14, true, { warm: 0.9, lx: 0.55, rot: -0.1 });
+  rubble(440, 190, 690, 150, 7); rubble(930, 190, 700, 170, 8); rubble(1060, 130, 640, 50, 6); rubble(830, 110, 690, 46, 6); rubble(330, 90, 560, 50, 6); rubble(660, 200, 480, 20, 4); rubble(1180, 160, 380, 26, 5);
+  dust(510, 760, 90, 0.1); dust(1020, 770, 110, 0.16);
+  for (let i = 0; i < 24; i++) { const t = i / 24; c.fillStyle = "rgba(255,255,255,.92)"; c.beginPath(); c.arc(190 + t * 850, 380 - Math.sin(t * 2.9) * 190, 2.6 + t * 2, 0, 7); c.fill(); }
+  blast(...BOOM, 92); dust(1130, 470, 130, 0.12, "120,100,90");
+  bubble(34, 240, "Extreme delivery, dude!", 140); bubble(1226, 176, "This could have been an email.", 1410);
+  hud(Figures.render(Figures.skater(), { px: 14, ss: 2 }));
+}
+function cards() {
+  backdrop(); rect("rgba(30,20,40,.42)", 0, 0, W, H);
+  [["skater", "The Skater", "WITH JUMBO SODA ACTION!", "Knees sold separately.", "#e85d75", "#ffd23f", "THEN", 250], ["remote", "The Remote Worker", "NOW WITH REAL SIGHING!", "Professional from the waist up.", "#2b7fd6", "#7ef0c8", "NOW", 850]].forEach(([id, n, act, joke, a, b, era, x]) => {
+    const y = 50, w = 500, h = 800; rect("rgba(0,0,0,.45)", x + 12, y + 14, w, h); rect(lin(x, y, x + w, y + h, a, a), x, y, w, h);
+    c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); for (let i = 0; i < 24; i += 2) { const q = i / 24 * 6.283; poly(b + "55", x + 250, y + 440, x + 250 + Math.cos(q) * 900, y + 440 + Math.sin(q) * 900, x + 250 + Math.cos(q + 0.26) * 900, y + 440 + Math.sin(q + 0.26) * 900); } c.restore();
+    lineBox(x, y, w, h); c.fillStyle = "#2a2036"; c.beginPath(); c.roundRect(x + 205, y + 16, 90, 22, 11); c.fill();
+    c.save(); c.translate(x + 250, y + 92); c.rotate(-0.035); c.font = "800 50px Rubik"; c.textAlign = "center"; c.lineJoin = "round"; c.lineWidth = 12; c.strokeStyle = "#1d1526"; c.strokeText("THROWBACK ATTACK", 0, 8, 460); c.fillStyle = "#ffd23f"; c.fillText("THROWBACK ATTACK", 0, 8, 460); c.restore();
+    const f = Figures.render(Figures[id](), { px: 37, ss: 2 }), bx = x + 60, by = y + 136, bw = 380, bh = 490;
+    c.fillStyle = "rgba(255,255,255,.2)"; c.beginPath(); c.roundRect(bx, by, bw, bh, 34); c.fill(); c.globalAlpha = 0.3; c.filter = "brightness(0) blur(7px)"; c.drawImage(f, x + 250 - f.width / 2 + 16, by + bh - f.foot - 32 + 12); c.filter = "none"; c.globalAlpha = 1; c.drawImage(f, x + 250 - f.width / 2, by + bh - f.foot - 32);
+    c.save(); c.beginPath(); c.roundRect(bx, by, bw, bh, 34); c.clip(); poly("rgba(255,255,255,.2)", bx + 24, by, bx + 92, by, bx - 60, by + bh, bx - 128, by + bh); poly("rgba(255,255,255,.14)", bx + 300, by, bx + 420, by, bx + 270, by + bh, bx + 150, by + bh); c.restore();
+    for (const [lw, o, al] of [[7, 0, 0.5], [2, 8, 0.7]]) { c.lineWidth = lw; c.strokeStyle = `rgba(255,255,255,${al})`; c.beginPath(); c.roundRect(bx + o, by + o, bw - o * 2, bh - o * 2, 30); c.stroke(); }
+    rect("#1d1526", x, y + 648, w, 152); txt(n, x + 24, y + 692, "800 34", "#fff"); txt(act, x + 24, y + 728, "800 22", b); txt(joke, x + 24, y + 762, "500 20", "#fff"); c.save(); c.translate(x + 430, y + 640); c.rotate(0.14); rect("#ffd23f", -52, -22, 104, 44); lineBox(-52, -22, 104, 44); txt(era, 0, 10, "800 28", "#1d1526", "center"); c.restore();
+  });
+}
+document.fonts.load("800 30px Rubik").then(() => Promise.all(["500", "700"].map((w) => document.fonts.load(w + " 30px Rubik")))).finally(() => { poster.decode().then(() => { location.search === "?card" ? cards() : fight(); document.title = "done"; }); });
+</script></body></html>
