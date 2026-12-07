@@ -93,7 +93,7 @@
     homeowner: [
       { id: "hammer", name: "The good hammer", tip: "Comes back, unlike when you lend it.", kind: "back", ammo: 2, size: 1.2, crater: 54, radius: 94, damage: 34, line: "And I want that BACK!" },
       { id: "leak", name: "Water damage", tip: "Soaks in, then sends people flying.", kind: "dig", splash: ["#3fa8ee", "#d8f4ff"], lift: true, ammo: 1, size: 1.15, crater: 84, radius: 150, damage: 38, line: "It's probably just condensation!" },
-      { id: "flatpack", name: "Flat-pack wardrobe", tip: "Comes apart by itself. Two screws left over.", kind: "burst", child: "plank", ammo: 2, size: 1.3, crater: 44, radius: 80, damage: 18, sub: { crater: 32, radius: 60, damage: 11 }, line: "Some assembly required!" },
+      { id: "flatpack", name: "Flat-pack bookcase", tip: "Comes apart by itself. Two screws left over.", kind: "burst", child: "plank", ammo: 2, size: 1.3, crater: 44, radius: 80, damage: 18, sub: { crater: 32, radius: 60, damage: 11 }, line: "Some assembly required!" },
     ],
     guru: [
       { id: "oil", name: "Essential oils", tip: "Splits into five drops. Fixes nothing.", kind: "split", child: "drop", ammo: 2, crater: 40, radius: 74, damage: 15, line: "Two drops for calm. Five for you." },
