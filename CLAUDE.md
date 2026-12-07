@@ -15,7 +15,7 @@ and every `?v=` in `index.html` with each release.
 - `js/writing.js` – `T.CAST` (all 12 people), `T.CHATS` (call and reply openings) and `T.TEXT`.
 - `js/toys.js` – loads `art/` as each fight needs it (`T.need`), the shared weapons and specials (balance numbers), and puts a figure together from parts.
 - `js/land.js` – makes up a landscape for every fight: fills the 2px grid, then paints what the grid says. Things with writing on them
-  are never mirrored (`TURNS`). `js/props.js` is made by `tools/pack.py`.
+  are never mirrored (`TURNS`). A place with several shapes also mixes two, or makes one up ("wild"). `js/props.js` is made by `tools/pack.py`.
 - `js/terrain.js` – 2px solid grid plus picture layers (far, core, face, litter) flattened into one. `loosen()` finds
   ground no longer joined to the bottom, which then falls. No pixel reads, so it works opened from disk.
 - `js/game.js` – turns, flight, weapon behaviour, collapses and the computer (`T.LEVELS`). `fly()` is shared by real

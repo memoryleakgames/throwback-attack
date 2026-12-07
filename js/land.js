@@ -49,13 +49,37 @@
     steps: [[0, 725], [300, 715], [370, 620], [600, 612], [670, 530], [920, 520], [990, 440], [1250, 432], [1330, 520], [1600, 500]],
   };
 
+  // Which ground to start from: one shape, the left of one and the right of another, or made up on the spot.
+  // A place with only one shape always uses it. Points come back from left to right.
+  function outline(arena, block) {
+    const take = (kind) => {
+      const a = SHAPES[kind];
+      if (Math.random() < 0.5) return a.slice();
+      return (block ? a.map((p, i) => [i === a.length - 1 ? 0 : W - a[i + 1][0], p[1]]) : a.map(([x, y]) => [W - x, y])).sort((p, q) => p[0] - q[0]);
+    };
+    const kind = some(arena.land), luck = arena.land.length > 1 ? Math.random() : 0;
+    if (luck < 0.3 || kind === "gorge") return { kind, pts: take(kind) };
+    if (luck < 0.65) {
+      const a = take(kind), b = take(some(arena.land.filter((k) => k !== kind && k !== "gorge"))), gap = block ? 0 : 80;
+      const join = block ? [[W / 2, b.filter((p) => p[0] <= W / 2).pop()[1]]] : [];
+      return { kind: "mix", pts: a.filter((p) => p[0] < W / 2 - gap).concat(join, b.filter((p) => p[0] > W / 2 + gap)) };
+    }
+    const pts = [];
+    for (let x = 0, y = rand(430, 720); x < W - 90; x += block ? rand(90, 250) : rand(120, 260)) {
+      pts.push([x, y]);
+      const next = y + (Math.random() < 0.5 ? -1 : 1) * rand(50, 230);
+      y = next < 400 || next > 740 ? rand(430, 720) : next;
+    }
+    if (!block) pts.push([W, rand(430, 720)]);
+    return { kind: "wild", pts };
+  }
+
   // Returns { grid, bare, props: [{ name, x, y, flip }], strings: [[x, y]], spawns: [[x, y], [x, y]], kind } or null if it came out badly
   function tryLand(arena) {
-    const kind = some(arena.land), flip = Math.random() < 0.5, g = new Uint8Array(GW * GH), P = STYLES[arena.style];
-    let pts = SHAPES[kind].map(([x, y], i, a) => {
-      const edge = !i || (!P.block && i === a.length - 1), still = kind === "gorge" && y === 530;
-      if (P.block && flip) x = i === a.length - 1 ? 0 : W - a[i + 1][0]; // a block ends where the next one starts
-      return [(flip && !P.block ? W - x : x) + (edge || still || !x ? 0 : Math.round(rand(-11, 11)) * (P.block ? 1.5 : 2.4)), y + (still ? 0 : rand(-32, 32))];
+    const g = new Uint8Array(GW * GH), P = STYLES[arena.style], { kind, pts: base } = outline(arena, P.block), up = rand(-30, 30), tall = rand(0.8, 1.2);
+    const pts = base.map(([x, y], i) => {
+      const edge = !i || (!P.block && i === base.length - 1), still = kind === "gorge" && y === 530;
+      return [x + (edge || still ? 0 : Math.round(rand(-11, 11)) * (P.block ? 1.5 : 2.4)), still ? y : Math.max(350, Math.min(780, 590 + (y - 590) * tall + up + rand(-36, 36)))];
     }).sort((a, b) => a[0] - b[0]);
     const lump = wobble(64), bump = wobble(21), warp = wobble(70), warp2 = wobble(26), side = rand(...P.side), fold = rand(0, 99);
     const top = new Float32Array(GW + 200); // wider than the arena, so overhangs can look past its sides
@@ -92,14 +116,16 @@
     };
 
     // caves and tunnels
-    for (let n = 0, made = 0; n < 14 && made < P.caves; n++) {
+    const caves = P.caves && 1 + ((Math.random() * 5) | 0), rooms = arena.rooms ? (Math.random() * (arena.rooms + 2)) | 0 : 0, things = 2 + ((Math.random() * 3) | 0);
+    for (let n = 0, made = 0; n < 30 && made < caves; n++) {
       const x = rand(90, W - 90), t = floor(x), ry = P.round ? rand(44, 62) : rand(34, 50), rx = P.round ? ry : rand(70, 130), y = t + ry + rand(58, 95);
       if (y + ry > H - 120 || Math.abs(x - W / 2) > 640) continue;
+      if (P.round && Array.from({ length: 24 }, (_, k) => (k / 12) * Math.PI).some((t) => !solid(x + Math.cos(t) * (rx + 24), y + Math.sin(t) * (ry + 24)))) continue; // neon makes a mess where a tunnel breaks out
       blob(x, y, rx, ry, 0);
       made++;
     }
 
-    for (let n = 0, made = 0; n < 40 && made < (arena.rooms || 0); n++) { // square rooms and corridors
+    for (let n = 0, made = 0; n < 40 && made < rooms; n++) { // square rooms and corridors
       const w = Math.round(rand(50, 130)) * 2, h = Math.round(rand(38, 52)) * 2, x = Math.round(rand(60, W - 60 - w)), roof = Math.max(floor(x), floor(x + w / 3), floor(x + w * 0.66), floor(x + w));
       if (roof + 50 + h > H - 130) continue;
       set(x, roof + 50, x + w, roof + 50 + h, 0, () => true);
@@ -125,7 +151,7 @@
 
     const props = [], strings = [];
     // islands on strings, like the toy displays in a shop window
-    for (let n = 0, made = 0, want = kind === "peak" ? 1 : kind === "gorge" ? 1 : 2; n < 60 && made < want; n++) {
+    for (let n = 0, made = 0, want = kind === "gorge" ? 1 : (Math.random() * 4) | 0; n < 60 && made < want; n++) {
       const rx = rand(62, 112), ry = rand(52, 78), x = rand(470, W - 470), y = rand(360, kind === "gorge" ? 400 : 560);
       if (near(x, rx + 110) || strings.some((s) => Math.abs(s[0] - x) < 230)) continue;
       if ([-1, -0.5, 0, 0.5, 1].some((d) => floor(x + d * rx) < y + ry + 95)) continue;
@@ -146,7 +172,7 @@
     };
     if (kind === "gorge") bury("yardstick", W / 2, 530 + 22, false);
     const names = arena.props.slice().sort(() => Math.random() - 0.5);
-    for (let n = 0, made = 0; n < 60 && made < 3 && names.length; n++) {
+    for (let n = 0, made = 0; n < 60 && made < things && names.length; n++) {
       const name = names[0], p = T.PROPS[name], x = rand(40, W - 40), at = [-0.36, -0.18, 0, 0.18, 0.36].map((d) => floor(x + d * p.w)), low = Math.max(...at), high = Math.min(...at);
       if (low - high > 30 || high - p.h < 290 || low > 790 || near(x, p.w / 2 + 95) || props.some((q) => Math.abs(q.x + T.PROPS[q.name].w / 2 - x) < (T.PROPS[q.name].w + p.w) / 2 + 20)) continue;
       bury(names.shift(), x, low + 10, TURNS.includes(name) && Math.random() < 0.5);
@@ -259,14 +285,16 @@
     for (const l of lines) {
       let far = 0;
       l.forEach((p, i) => {
-        const q = l[(i + 1) % l.length], dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy);
+        const n = l.length, q = l[(i + 1) % n], dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy), turn = Math.atan2(dy, dx);
         if (!d || d > 60 || (p[0] < -9 && q[0] < -9) || (p[0] > W + 9 && q[0] > W + 9) || p[1] > H) return;
         if (!all && dx / d < (block ? 0.9 : 0.35)) { far = 0; return; }
         face.save();
         face.translate(p[0], p[1]);
-        face.rotate(Math.atan2(dy, dx));
-        const sx = (far % 508) * 2;
-        face.drawImage(art, sx, 0, Math.min(1024 - sx, d * 2 + 2), 96, -0.5, -24, d + 1, 48);
+        face.rotate(turn);
+        // at a bend each piece reaches into its neighbours, or the outside of the bend shows gaps
+        const bend = (a, b) => { const t = Math.abs(Math.atan2(b[1] - a[1], b[0] - a[0]) - turn) % (Math.PI * 2); return block ? 0.5 : Math.min(7, 0.5 + 13 * Math.tan(Math.min(1.2, t, Math.PI * 2 - t) / 2)); };
+        const back = bend(l[(i + n - 1) % n], p), on = bend(q, l[(i + 2) % n]), sx = (far % 480) * 2 + 16;
+        face.drawImage(art, sx - back * 2, 0, Math.min(1024 - sx + back * 2, (d + back + on) * 2), 96, -back, -24, d + back + on, 48);
         face.restore();
         far += d;
       });
