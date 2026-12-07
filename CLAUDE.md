@@ -33,7 +33,7 @@ Blender 4.5, run as `blender -b --factory-startup --python tools/blender/<file>.
 - The world is 1600x900; figures are 84 tall. The bottom 26px never breaks, so nobody falls out.
 - Windows "Animation effects" is off on the owner's PC, so browsers there ask for reduced motion. That only sets the starting value of
   the "Big shakes" switch (shake, flash, slow motion); idles and wind always show.
-- Wind is the same for both players, then changes. `T.drift` says which things it moves.
+- Wind is the same for both players, then changes. `T.drift` says which things it moves; `T.windOn` and `T.harm` are what the menu shows.
 - The camera slides up (`rise` in `js/fx.js`) when someone in a deep hole would be behind the controls.
 - Add `?fps` to the address to see speed, canvas width and whether "lite" mode kicked in.
 - `TA.game.step(1/120)` then `TA.game.render()` runs a fight by hand. `TA.ready` resolves when the art has loaded.

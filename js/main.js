@@ -16,6 +16,14 @@
   const touch = matchMedia("(pointer: coarse)");
 
   const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((v) => v[1]);
+  // Most damage, and how much the wind moves it
+  const BOOM = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0l1.7 4.4L14 2.3l-2.1 4.2L16 8l-4.1 1.5L14 13.7l-4.3-2.1L8 16l-1.7-4.4L2 13.7l2.1-4.2L0 8l4.1-1.5L2 2.3l4.3 2.1z"/></svg>';
+  const BREEZE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path class="gust" d="M0 5.5h9a2.2 2.2 0 1 0-2.2-2.5M0 9h13a2.2 2.2 0 1 1-2.2 2.5M0 12.5h6.5"/></svg>';
+  const facts = (w) => {
+    if (w.kind === "heal") return `<span class="heal">+50 life</span>`;
+    const n = T.windOn(w);
+    return `<span><span class="sr-only">Most damage </span>${BOOM}${T.harm(w)}</span><span class="w${n}"><span class="sr-only">Moved by wind: </span>${BREEZE}${["None", "Some", "Lots"][n]}</span>`;
+  };
   const hero = (id, cls = "") => `<img class="${cls}" src="art/${id}-hero.webp?v=${T.V}" alt="">`;
 
   let mode = "run"; // run | quick | two
@@ -61,6 +69,7 @@
     if (!f) return;
     const w = f.throws[f.pick], n = f.ammo[f.pick];
     set($("w-name"), w.name);
+    if ($("w-facts").dataset.id !== w.id) { $("w-facts").dataset.id = w.id; $("w-facts").innerHTML = facts(w); }
     set($("w-ammo"), n === Infinity ? "∞" : `×${n}`);
     if ($("w-pic").dataset.id !== w.id) { $("w-pic").dataset.id = w.id; $("w-pic").style.cssText = T.thingStyle(w.id); }
     set($("angle"), `${Math.round(f.angle)}°`);
@@ -249,7 +258,7 @@
   function weapons() {
     if (game.state !== "aiming" || game.paused) return;
     const f = game.me, m = T.SHARED.length;
-    const cell = (w, i) => `<button type="button" data-n="${i}" aria-pressed="${i === f.pick}" ${game.canUse(f, i) ? "" : "disabled"}><i class="pic" style="${T.thingStyle(w.id)}"></i><span><b>${w.name}</b><small>${w.tip}</small></span><em>${f.ammo[i] === Infinity ? "∞" : `×${f.ammo[i]}`}</em></button>`;
+    const cell = (w, i) => `<button type="button" data-n="${i}" aria-pressed="${i === f.pick}" ${game.canUse(f, i) ? "" : "disabled"}><i class="pic" style="${T.thingStyle(w.id)}"></i><span><b>${w.name}</b><span class="facts">${facts(w)}</span><small>${w.tip}</small></span><em>${f.ammo[i] === Infinity ? "∞" : `×${f.ammo[i]}`}</em></button>`;
     const all = f.throws.map(cell);
     $("wgrid").innerHTML = `<div class="ws">${all.slice(0, m).join("")}</div><h3>Only ${f.name.replace("The", "the")} has these</h3><div class="ws sp">${all.slice(m).join("")}</div>`;
     game.held.clear();

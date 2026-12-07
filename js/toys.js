@@ -128,6 +128,12 @@
   // How much the wind moves things: nothing for these, double for those, normal for the rest.
   const HEAVY = "boombox monitor medicine boot soil gong hammer rock".split(" "), LIGHT = "page poetry mail disc discs drop pizza calendar teddy vine order".split(" ");
   T.drift = (id) => (HEAVY.includes(id) ? 0 : LIGHT.includes(id) ? 2 : 1);
+  // For the weapon menu: how much wind moves a throw (its pieces too, when they do the falling), and the most each blast can do.
+  T.windOn = (w) => Math.max(T.drift(w.id), w.child && w.kind !== "burst" ? T.drift(w.child) : 0);
+  T.harm = (w) => {
+    const n = { triple: 3, split: 5, rain: 9, again: 3 }[w.kind];
+    return w.kind === "burst" ? `${w.damage}+6×${w.sub.damage}` : n ? `${n}×${w.damage}` : String(w.damage);
+  };
 
   // ---- figures: 10 units tall, each part drawn in a 13-unit square with the feet 1 unit above the bottom
   const PARTS = { legs: 0, torso: 1, far: 2, arm: 3, ok: 4, hurt: 5, glee: 6 };
