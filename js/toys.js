@@ -16,16 +16,17 @@
   T.needArena = (id) => T.need(...["face", "core", "poster", "rubble", "fringe"].map((k) => `${id}-${k}`), ...T.ARENAS[id].props.concat(id === "yard" ? "yardstick" : []).map((p) => `prop-${p}`));
   const ok = (T.artOk = (n) => ART[n] && ART[n].complete && !ART[n].bad && ART[n].width > 0);
 
-  // Order of the pictures in things.webp, 8 across. tools/pack.py reads this line.
-  const CELLS = "rock dodgeball boombox jack tapes tape rollerskate top clock yoyo board soda calendar chair mail poetry page boot pigeon discs disc monitor download gel teddy pyro bracelet phone order pizza medicine kickball stopwatch bricks brick stroller feelings vine soil fern hammer leak flatpack plank oil drop gong candle shoe foamroller watch burrito eyeliner puffs tea dough icepack coffee nuggets mister ducttape juice energygel shaken".split(" ");
+  // Order of the pictures in things.webp, 8 across and 9 down. tools/pack.py reads this line.
+  const CELLS = "rock dodgeball boombox jack tapes tape rollerskate top clock yoyo board soda calendar chair mail poetry page boot pigeon discs disc monitor download gel teddy pyro bracelet phone order pizza medicine kickball stopwatch bricks brick stroller feelings vine soil fern hammer leak flatpack plank oil drop gong candle shoe foamroller watch burrito eyeliner puffs tea dough icepack coffee nuggets mister ducttape juice energygel shaken plane tradecard stickyhand cushion cusha cushb".split(" ");
   // A throwable centred on 0,0, size = world px across its square
   T.drawThing = (c, id, size) => {
     const n = CELLS.indexOf(id);
     if (ok("things")) c.drawImage(ART.things, (n % 8) * 160, Math.floor(n / 8) * 160, 160, 160, -size / 2, -size / 2, size, size);
   };
+  T.cell = (id) => [(CELLS.indexOf(id) % 8) * 160, Math.floor(CELLS.indexOf(id) / 8) * 160];
   T.thingStyle = (id) => {
     const n = CELLS.indexOf(id);
-    return `background:url(art/things.webp?v=${T.V}) ${((n % 8) * 100) / 7}% ${(Math.floor(n / 8) * 100) / 7}% / 800% 800%`;
+    return `background:url(art/things.webp?v=${T.V}) ${((n % 8) * 100) / 7}% ${(Math.floor(n / 8) * 100) / 8}% / 800% 900%${id === "plane" ? ";filter:drop-shadow(0 0 1px #223) drop-shadow(0 0 1px #223)" : ""}`; // white paper needs an outline
   };
 
   // kind = how it behaves (game.js). crater, radius, damage in world px and life points.
@@ -38,6 +39,10 @@
     { id: "rollerskate", name: "Roller skate", tip: "Lands, then keeps rolling.", kind: "roll", ammo: 3, crater: 48, radius: 84, damage: 28 },
     { id: "top", name: "Spinning top", tip: "Drills down, then goes off.", kind: "dig", ammo: 3, crater: 62, radius: 92, damage: 28 },
     { id: "clock", name: "Alarm clock", tip: "Goes off in four seconds. No snooze.", kind: "timer", fuse: 4, ammo: 2, crater: 70, radius: 120, damage: 36 },
+    { id: "plane", name: "Paper airplane", tip: "Glides on the wind. Do you like me? Yes / No.", kind: "glide", ammo: 2, size: 1.15, crater: 46, radius: 84, damage: 30 },
+    { id: "stickyhand", name: "Sticky hand", tip: "Yanks them your way. Never been washed.", kind: "grab", ammo: 2, crater: 22, radius: 70, damage: 15 },
+    { id: "tradecard", name: "Lopsided trade", tip: "Hit them to swap places. No trade-backs.", kind: "swap", ammo: 1, crater: 0, radius: 76, damage: 0 },
+    { id: "cushion", name: "Cushion fort", tip: "Builds a wall. Mom needs those back by six.", kind: "build", ammo: 1, size: 1.2, crater: 0, radius: 76, damage: 0 },
   ];
   T.SPECIALS = {
     skater: [
@@ -118,6 +123,7 @@
     marathon: refill("energygel", "Energy goo", "Technically food.", "Salted watermelon! Disgusting! GO!"),
   };
   T.TRAILS = {
+    plane: "#ffffff", stickyhand: "#35e05a", tradecard: "#ffc21f", cushion: "#e8a04a",
     rock: "#dfe6ea", dodgeball: "#ff4a3d", boombox: "#8fd3ff", jack: "#ffd23f", tapes: "#ff8fc0", tape: "#ff8fc0", rollerskate: "#ff8fc0", top: "#4aa3ff",
     clock: "#ff4a3d", yoyo: "#4be07a", board: "#a98bff", soda: "#ff9a3c", calendar: "#4aa3ff", chair: "#9fb4c4", mail: "#ffffff",
     poetry: "#b98aff", page: "#f0e6ff", boot: "#a77be0", pigeon: "#b9c6dc", discs: "#8fe0ff", disc: "#8fe0ff", monitor: "#4dff6a", download: "#6f9cff", gel: "#3fc4f0", teddy: "#ffb070", pyro: "#ffb02e",
@@ -126,7 +132,7 @@
   };
   T.weaponsFor = (id) => T.SHARED.concat(T.SPECIALS[id], T.REFILLS[id]);
   // How much the wind moves things: nothing for these, double for those, normal for the rest.
-  const HEAVY = "boombox monitor medicine boot soil gong hammer rock".split(" "), LIGHT = "page poetry mail disc discs drop pizza calendar teddy vine order".split(" ");
+  const HEAVY = "boombox monitor medicine boot soil gong hammer rock stickyhand".split(" "), LIGHT = "page poetry mail disc discs drop pizza calendar teddy vine order plane".split(" ");
   T.drift = (id) => (HEAVY.includes(id) ? 0 : LIGHT.includes(id) ? 2 : 1);
   // For the weapon menu: how much wind moves a throw (its pieces too, when they do the falling), and the most each blast can do.
   T.windOn = (w) => Math.max(T.drift(w.id), w.child && w.kind !== "burst" ? T.drift(w.child) : 0);

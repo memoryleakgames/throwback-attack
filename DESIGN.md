@@ -6,7 +6,7 @@ same day after the owner played it.
 - **Idea:** two caricatures take turns throwing things at each other. Six are from Then, six from Now.
 - **Look:** characters are action figures of their persona. Backdrops are detailed fold-out playset posters. The
   destruction is realistic on purpose: the clash is the joke.
-- **Weapons:** eight that everyone shares, plus three specials and one health refill (50 life, once a fight) each.
+- **Weapons:** twelve that everyone shares (the paper airplane glides, the sticky hand yanks, a lopsided trade swaps places, the cushion fort builds walls), plus three specials and one health refill (50 life, once a fight) each.
 - **World:** wind, and shaken soda bottles that go off when hit. Every fight gets a new landscape: hills, quilts, half-pipes, steps or
   cubicles, with giant things half buried in it. It need not match the poster.
 - **Choosing a figure:** a toy shop shelf. Then boxes are loud and cheap; Now boxes are tasteful and cost more.

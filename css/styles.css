@@ -208,14 +208,14 @@ h2 { font-size: 26px; }
   .btn.small { min-height: 34px; }
   .btn.primary { font-size: 18px; }
   .screen { padding-top: 6px; padding-bottom: 9px; }
-  dialog { padding: 8px; }
-  .dh { margin-bottom: 5px; }
+  dialog { padding: 6px 8px; }
+  .dh { margin-bottom: 4px; }
   .dh button { width: 40px; height: 32px; }
   #wgrid h3 { margin: 5px 0 3px; font-size: 13px; }
-  .ws { gap: 5px; }
-  .ws button { padding: 2px 4px 2px 2px; min-height: 42px; gap: 4px; }
-  .ws b { font-size: 13px; }
-  .ws small { font-size: 11px; }
+  .ws { gap: 4px 5px; }
+  .ws button { padding: 2px 4px 2px 2px; min-height: 42px; gap: 4px; line-height: 1.12; }
+  .ws b { font-size: 12.5px; letter-spacing: -.01em; }
+  .ws small { font-size: 11px; margin-top: 1px; }
   .aisle, .final, .setup { gap: 12px; }
   #s-pick { --box: min(calc(100dvh - 22px), 36vw); --m: min(64px, calc((100vw - var(--box) * .7 - 286px) / 6), calc((50dvh - 48px) * .64)); }
   .packs { gap: 20px; padding: 14px 10px 8px; }
@@ -245,6 +245,8 @@ h2 { font-size: 26px; }
 }
 @media (max-height: 330px) {
   .ws small { display: none; }
+  .ws button { min-height: 38px; padding-top: 0; padding-bottom: 0; }
+  #wgrid h3 { margin: 3px 0 2px; }
   .ws .pic { width: 30px; height: 30px; }
   .ws b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 15px; }
   .ws button > span { min-width: 0; flex: 1; }

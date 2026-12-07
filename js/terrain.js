@@ -146,6 +146,33 @@
       return gone;
     }
 
+    // Pile up n cushions, w x h each, from the ground near foot. Returns how many cells were filled.
+    stack(x, foot, w, h, n, odd = 0) {
+      x = Math.round(x / C) * C;
+      let base = 0, high = H, made = 0;
+      for (let i = x + 1; i < x + w; i += C) { const y = this.floor(i, Math.max(0, foot - 60)); base = Math.max(base, y); high = Math.min(high, y); }
+      if (high > foot + 110) return 0; // over a cliff
+      base = Math.round(Math.min(base + 6, foot + 130, DEEP) / C) * C;
+      const top = Math.round((Math.min(high, foot) - h * (n - 0.5)) / C) * C, rows = Math.ceil((base - top) / h);
+      for (let j = Math.max(0, base - rows * h); j < base; j += C) {
+        for (let i = x; i < x + w; i += C) {
+          const g = ((j / C) | 0) * GW + i / C;
+          if (!this.grid[g]) { this.grid[g] = 1; made++; }
+        }
+      }
+      const art = T.art.things;
+      for (let r = 0; r < rows; r++) {
+        const y = base - (r + 1) * h, wide = w + 4;
+        for (const [c, col] of [[this.far, "#8d8577"], [this.core, "#f3ead8"]]) { c.globalCompositeOperation = "destination-over"; c.fillStyle = col; c.fillRect(x, y, w, h); c.globalCompositeOperation = "source-over"; }
+        this.face.globalCompositeOperation = "destination-over"; // the old ground stays in front
+        if (T.artOk("things")) { const k = T.cell((r + odd) % 2 ? "cusha" : "cushb"); this.face.drawImage(art, k[0] + 4, k[1] + 14, 152, 132, x - 2, y - 1, wide, h + 2); }
+        this.face.globalCompositeOperation = "source-over";
+      }
+      this.version++;
+      this.flatten(x - 6, base - rows * h - 6, w + 12, rows * h + 12);
+      return made;
+    }
+
     // Anything no longer joined to the bottom of the world comes loose. Returns pieces:
     // { x, y, w, h, pic, cells, runs: [[x, bottom y]] } and removes them from the ground.
     loosen() {

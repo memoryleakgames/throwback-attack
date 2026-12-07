@@ -119,6 +119,7 @@
     },
 
     drawOne(c, f, active) {
+      if (f.pulled) this.drawStretch(c, f.pulled.by, f.x, f.y - 44);
       const over = this.state === "over", t = this.time, ready = 2 + f.angle / 260; // arm wound up behind the head, clear of the face
       const jump = over ? Math.abs(Math.sin(t * 6)) * 18 : 0;
       const g = this.ground.floor(f.x, f.y - 4), weapon = (active || f.eat > 0) && f.throws[f.eat > 0 ? f.throws.length - 1 : f.pick];
@@ -129,15 +130,15 @@
       const talking = this.bubbles.some((b) => b.f === f && b.t > 0 && b.t < 1.1);
       const still = over || f.air || f.hop > 0 || f.eat > 0 || f.mood === "hurt", q = still ? {} : T.idle(f, t + f.i * 4.3, active, talking);
       const s = !still && this.shots.find((z) => !z.small); // everyone watches the throw
-      const look = s ? clamp(Math.atan2(s.y - (f.y - 60), (s.x - f.x) * (f.i ? -1 : 1) + 1), -0.5, 0.35) * ((s.x - f.x) * (f.i ? -1 : 1) > 0 ? 1 : 0.4) : 0;
+      const look = s ? clamp(Math.atan2(s.y - (f.y - 60), (s.x - f.x) * f.dir + 1), -0.5, 0.35) * ((s.x - f.x) * f.dir > 0 ? 1 : 0.4) : 0;
       c.save();
       c.translate(f.x, f.y - LIFT - jump - (q.up || 0));
-      if (f.i) c.scale(-1, 1);
-      c.rotate(f.air ? clamp(f.vx * (f.i ? 1 : -1) * 0.002, -0.5, 0.5) - 0.1 : f.hop * 0.12 + (q.lean || 0));
+      if (f.dir < 0) c.scale(-1, 1);
+      c.rotate(f.air ? clamp(f.vx * -f.dir * 0.002, -0.5, 0.5) - 0.1 : f.hop * 0.12 + (q.lean || 0));
       T.drawFigure(c, f.id, U, {
         mood: f.mood, nod: (talking ? Math.sin(t * 24) * 0.07 : 0) + (q.nod || 0) + look, breath: q.breath, far: q.far,
         aim: over ? 2.2 + Math.sin(t * 9) * 0.3 : f.air ? 2.2 : f.eat > 0 ? 1.5 : active ? ready : f.hop > 0 ? ready * f.hop * f.hop - 0.6 : -0.9 + (q.arm || 0),
-        held: weapon && ((z) => { if (f.i) z.scale(-1, 1); T.drawThing(z, weapon.id, 40 * (weapon.size || 1)); }),
+        held: weapon && ((z) => { if (f.dir < 0 && weapon.kind !== "glide") z.scale(-1, 1); T.drawThing(z, weapon.id, 40 * (weapon.size || 1)); }),
       });
       c.restore();
     },
@@ -176,6 +177,7 @@
     // A smooth streak that thins and fades behind a throw: the weapon's colour with a white middle.
     drawTrail(c, s) {
       const p = s.trail;
+      if (s.kind === "grab") return this.drawStretch(c, s.owner, s.x, s.y);
       if (!p || p.length < 6 || s.digging) return;
       const n = p.length - 1, [hx, hy] = p[n], wide = (s.small || s.kind === "triple" ? 13 : 17) * (s.t.size || 1);
       if (Math.hypot(hx - p[0][0], hy - p[0][1]) < 12) return;
@@ -195,12 +197,25 @@
       }
     },
 
+    drawStretch(c, f, x, y) { // a sticky hand's arm
+      for (const [w, col] of [[9, "#14702a"], [6, "#35e05a"], [2, "#c6ffd2"]]) {
+        c.lineWidth = w;
+        c.strokeStyle = col;
+        c.lineCap = "round";
+        c.beginPath();
+        c.moveTo(f.x + f.dir * 20, f.y - 50);
+        c.quadraticCurveTo((f.x + x) / 2, (f.y - 50 + y) / 2 + 26, x, y);
+        c.stroke();
+      }
+    },
+
     drawShot(c, s) {
       const size = 48 * (s.small ? 0.78 : s.t.size || 1) * (s.kind === "timer" ? 1 + Math.abs(Math.sin(s.age * s.age * 3)) * 0.25 : 1);
       c.save();
       c.translate(s.x, s.rolling ? s.y - size * 0.38 : s.y);
       if (s.rolling && s.dir < 0) c.scale(-1, 1);
-      c.rotate(s.rot);
+      if ((s.kind === "glide" || s.kind === "grab") && s.vx < 0) c.scale(-1, 1);
+      c.rotate(s.kind === "glide" || s.kind === "grab" ? Math.atan2(s.vy, Math.abs(s.vx)) : s.rot); // nose first
       T.drawThing(c, s.art, size);
       c.restore();
     },

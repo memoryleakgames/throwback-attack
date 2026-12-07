@@ -95,6 +95,31 @@ def things():
         for i in range(5): a = i / 5 * 2 * pi + 0.3; q = Vector((0.05 + math.cos(a) * 0.75, math.sin(a) * 0.75, -0.8)); tube(PIN(), (0.05, 0, -0.7), q, 0.08, 0.06, e); ball(k("#111111"), q + Vector((0, 0, -0.14)), 0.15, e)
     def mail(e):
         rb(k("#fffdf6"), (0, 0, 0), (2.0, 0.16, 1.35), 0.05, parent=e); [tube(k("#9aa5b4"), (s * 0.95, -0.1, 0.62), (0, -0.12, -0.08), 0.035, 0.035, e) for s in (-1, 1)]; shape("cyl", k("#e22c1c"), (0.95, -0.1, 0.62), (0.6, 0.6, 0.14), (pi / 2, 0, 0), e); text("!", k("#ffffff"), (0.95, -0.2, 0.62), 0.5, parent=e, depth=0.02)
+    def plane(e):  # folded notebook paper, nose to the right
+        q = empty(rot=(0.5, 0, -0.32), parent=e); up, dn = mat("#ffffff", 0.7), mat("#d3dcea", 0.7); up.use_backface_culling = False
+        N, T1 = (1.5, 0, 0), -1.3
+        put(raw("pl1", [N, (T1, -1.15, 0.22), (T1, -0.12, 0.1)], [(0, 1, 2)], up), (0, 0, 0), parent=q); put(raw("pl2", [N, (T1, 1.15, 0.22), (T1, 0.12, 0.1)], [(0, 1, 2)], up), (0, 0, 0), parent=q)
+        for y in (-0.12, 0.12): put(raw(f"pl3{y}", [N, (T1, y, 0.1), (T1 + 0.2, 0, -0.62)], [(0, 1, 2)], dn), (0, 0, 0), parent=q)
+        for i in range(4): t = 0.22 + i * 0.2; tube(mat("#7fb0e8", 0.7), Vector(N).lerp(Vector((T1, -1.1, 0.24)), t), Vector(N).lerp(Vector((T1, -0.16, 0.13)), t), 0.018, 0.018, q)
+        tube(mat("#e8506a", 0.7), Vector(N).lerp(Vector((T1, -0.95, 0.23)), 0.5), (T1, -0.95, 0.24), 0.022, 0.022, q)
+    def tradecard(e):
+        for a, y, c in ((-0.22, 0.2, "#2b7fd6"), (0.12, 0, "#ffc21f")): q = empty((0, y, 0), (0, a, 0), 1, e); rb(k(c, 0.25, 0.6), (0, 0, 0), (1.65, 0.08, 2.3), 0.035, parent=q); rb(k("#8ff0e0" if y == 0 else "#ffffff", 0.2, 0.6), (0, -0.05, 0.22), (1.35, 0.05, 1.35), 0.02, parent=q)
+        ball(k("#7a4fe0"), (0, -0.16, 0.2), (0.42, 0.46, 0.1), q); [ball(k("#ffffff", 0.1), (s * 0.16, -0.27, 0.3), (0.13, 0.15, 0.05), q) for s in (-1, 1)]; [ball(k("#111111", 0.1), (s * 0.15, -0.33, 0.29), (0.055, 0.07, 0.03), q) for s in (-1, 1)]
+        for s in (-1, 1): tube(k("#7a4fe0"), (s * 0.22, -0.14, 0.55), (s * 0.4, -0.14, 0.82), 0.1, 0.03, q)
+        text("RARE-ISH", k("#b3201a"), (0, -0.07, -0.75), 0.42, parent=q, depth=0.02, width=1.35)
+    def stickyhand(e):
+        m = mat("#35e05a", 0.08, coat=1); rb(m, (0.1, 0, 0), (1.1, 0.42, 1.2), 0.2, parent=e)
+        for i, z in enumerate((-0.45, -0.15, 0.15, 0.45)): tube(m, (0.5, 0, z), (1.25 - abs(i - 1.6) * 0.1, 0, z * 1.45), 0.19, 0.2, e)
+        tube(m, (0.0, 0, 0.5), (0.3, 0, 1.15), 0.2, 0.19, e); tube(m, (-0.4, 0, 0), (-1.45, 0, -0.1), 0.2, 0.1, e)
+        for p in ((0.2, 0.2), (-0.1, -0.25), (0.35, -0.2)): ball(mat("#8a7a68", 0.9), (p[0], -0.22, p[1]), 0.05, e)
+    def cushion(e, c="#d98a2b", c2="#8a4f1a", big=1.0):
+        o = rb(k(c, 0.85, 0), (0, 0, 0), (2.5 * big, 0.9, 2.1 * big), 0.4, parent=e); pip = k(c2, 0.8, 0); w, h = 1.16 * big, 0.96 * big
+        pts = [(-w + 0.2, -h), (w - 0.2, -h), (w, -h + 0.2), (w, h - 0.2), (w - 0.2, h), (-w + 0.2, h), (-w, h - 0.2), (-w, -h + 0.2)]
+        [tube(pip, (a[0], -0.3, a[1]), (b[0], -0.3, b[1]), 0.07, 0.07, e) for a, b in zip(pts, pts[1:] + pts[:1])]
+        for x in (-0.6, 0, 0.6):
+            for z in (-0.5, 0.5) if x else (0,): [ball(k("#fff0c8", 0.8, 0), (x * big + math.cos(a / 5 * 2 * pi) * 0.15, -0.45, z * big + math.sin(a / 5 * 2 * pi) * 0.15), (0.11, 0.11, 0.04), e) for a in range(5)]; ball(pip, (x * big, -0.48, z * big), (0.08, 0.08, 0.05), e)
+    def cusha(e): q = empty(rot=Euler((0.12, 0, 0.32)).to_matrix().inverted().to_euler(), parent=e); cushion(q, big=1.26)
+    def cushb(e): q = empty(rot=Euler((0.12, 0, 0.32)).to_matrix().inverted().to_euler(), parent=e); cushion(q, "#8c9a4a", "#55602a", 1.26)
     for n, f in list(locals().items()):
         if callable(f) and n not in ("k",): D[n] = f
     return D
