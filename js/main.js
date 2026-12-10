@@ -49,11 +49,11 @@
       if (won) sound.win(); else sound.lose();
     },
     say(t) { $("live").textContent = t; },
+    hurt(f) { input.rumble(mode === "two" ? f.i : f.i === 0 ? undefined : -1, 220, 0.8); },
   }));
   game.assist = save.assist;
   if (save.shake === undefined) save.shake = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-  game.calm = !save.shake;
-  sound.muted = save.muted;
+  sound.muted = save.muted; // then the shared Settings take over (end of this file)
 
   function hud() {
     const set = (el, text) => { if (el.textContent !== text) el.textContent = text; };
@@ -94,6 +94,7 @@
     if ($("weapons").open) $("weapons").close();
     const b = name !== "fight" && $(`s-${name}`).querySelector(".primary");
     if (b && !touch.matches) b.focus({ preventScroll: true });
+    if (typeof syncMenu === "function") syncMenu();
   }
 
   function title() {
@@ -236,6 +237,7 @@
   const startRun = () => { mode = "run"; pick({ title: "Pick your figure", key: "pick", go: "Let's go", back: home, done: () => newRun(save.pick) }); };
   function choose(m) {
     mode = m;
+    if (m === "two") { input.assign(0, null); input.assign(1, null); } // controllers are handed out on the first turns
     const first = () => pick({ title: m === "two" ? "Player 1" : "Pick your figure", key: "pick", go: "Next", back: home, done: second });
     const second = () => pick({ title: m === "two" ? "Player 2" : "Pick their figure", key: "foe", go: "Next", back: first, done: setup });
     $("setup-back").onclick = second;
@@ -277,6 +279,7 @@
     $("menu-t").textContent = from === "fight" ? "Paused" : "How to play";
     $("menu-close").textContent = from === "fight" ? "Keep playing" : "Got it";
     $("menu-quit").hidden = from !== "fight";
+    padKeys();
     options();
     show("menu");
   }
@@ -286,9 +289,10 @@
     $("shake").innerHTML = ["Off", "On"].map((t, i) => `<button type="button" data-n="${i}" aria-pressed="${i === +save.shake}">${t}</button>`).join("");
     $("assist").innerHTML = TEXT.assist.map((t, i) => `<button type="button" data-n="${i}" aria-pressed="${i === save.assist}">${t}</button>`).join("");
   }
-  const mute = () => { save.muted = !save.muted; sound.mute(save.muted); keep(); options(); };
+  // M and the Sound button change the Sound setting shared by every MemoryLeak game.
+  const mute = () => MLI.settings.set({ sound: save.muted });
   $("assist").onclick = (e) => { if (e.target.dataset.n) { game.assist = save.assist = +e.target.dataset.n; keep(); options(); } };
-  $("shake").onclick = (e) => { if (e.target.dataset.n) { save.shake = e.target.dataset.n === "1"; game.calm = !save.shake; keep(); options(); } };
+  $("shake").onclick = (e) => { if (e.target.dataset.n) { save.shake = e.target.dataset.n === "1"; calm(); keep(); options(); } };
   $("mute").onclick = mute;
   $("menu-close").onclick = () => { show(back); if (document.activeElement) document.activeElement.blur(); };
   $("menu-quit").onclick = home;
@@ -313,14 +317,16 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === "KeyM") { if (!e.repeat) mute(); return; }
     if ($("weapons").open) { if (e.code === "KeyW") $("weapons").close(); return; }
-    if (e.key === "Escape") {
-      if (document.body.classList.contains("loading")) return;
-      if (screen === "fight") { if (game.state !== "over") menu("fight"); } else if (screen === "menu") show(back); else if (screen === "pick") picking.back(); else if (screen === "setup") $("setup-back").click();
-      return;
-    }
+    if ($("settings").open) return;
+    // Esc is Back in menus and pause in a fight: js/input.js handles it (see pauseKey and the [data-ml-back] buttons).
     if (screen !== "fight") return;
+    // Two players with their own devices: each one only moves on their own turn.
+    if (mode === "two" && !allowed("kb", game.cur)) return;
     if (e.code === "KeyW") { e.preventDefault(); weapons(); return; }
-    if (game.keyDown(e)) e.preventDefault();
+    if (game.keyDown(e)) {
+      e.preventDefault();
+      if (mode === "two" && e.key !== "Shift") claim("kb", game.cur);
+    }
   });
   addEventListener("keyup", (e) => game.keyUp(e));
   addEventListener("blur", () => game.held.clear());
@@ -348,8 +354,124 @@
     setInterval(() => { $("fps").textContent = `${Math.round(1 / (game.avg || 1))} fps, ${game.canvas.width}px${game.lite ? ", lite" : ""}`; }, 400);
   }
 
+  // ---- controllers, Settings and TV (studio standard; js/input.js is a copy of site/brand/input.js)
+  // Controller: D-pad or left stick up/down = angle, left/right = power, bottom button = throw,
+  // bumpers = previous/next weapon, top button = weapon menu, left trigger = tiny steps, Start = pause,
+  // Select = how to play. Menus move with the D-pad; Back is the right button (or Esc).
+  const MLI = window.ML.input;
+  const input = MLI.create({
+    players: 2,
+    actions: { weapons: { keys: [], pad: [3] } },
+    onPauseKey: pauseKey,
+    onMenuBack() { const d = topDialog(); if (d) d.close(); },
+  });
+  T.input = input;
+  const topDialog = () => ($("settings").open ? $("settings") : $("weapons").open ? $("weapons") : null);
+  function pauseKey() {
+    if (document.body.classList.contains("loading") || topDialog()) return;
+    if (screen === "fight") { if (game.state !== "over") menu("fight"); } else if (screen === "menu" && back === "fight") $("menu-close").click();
+  }
+
+  // Two players: a device belongs to the player who first uses it on their turn. A player with no device
+  // of their own can use any (one shared keyboard or controller). Once you have one, the other player's
+  // device, or one not claimed yet while they have none, does nothing on your turn.
+  const owner = (src) => (input.source(0) === src ? 0 : input.source(1) === src ? 1 : -1);
+  function allowed(src, p) {
+    const o = owner(src);
+    if (o === p || !input.source(p)) return true;
+    if (o !== -1) return false;
+    return !!input.source(1 - p);
+  }
+  function claim(src, p) { if (owner(src) === -1 && !input.source(p)) input.assign(p, src); }
+
+  // Settings shared by every MemoryLeak game: sound, volume, text size, motion, shake, swap, rumble.
+  function openSettings() {
+    $("settings-panel").replaceChildren(MLI.settingsPanel());
+    $("settings").showModal();
+    const first = $("settings-panel").querySelector("input:checked");
+    if (first) first.focus();
+    syncMenu();
+  }
+  for (const b of document.querySelectorAll("[data-settings]")) b.onclick = openSettings;
+  $("settings-x").onclick = () => $("settings").close();
+  $("settings").onclose = () => { syncMenu(); const b = screen !== "fight" && $(`s-${screen}`).querySelector("[data-settings]"); if (b) b.focus(); };
+  const calm = () => { const s = MLI.settings.get(); game.calm = !save.shake || !s.shake; };
+  function applySettings(s) {
+    save.muted = !s.sound;
+    sound.volume(s.volume);
+    sound.mute(save.muted);
+    calm();
+    keep();
+    options();
+    // Large and TV text: the menus and the fight display are zoomed (TV: body text 1/30 of the screen height).
+    const dz = s.text === "tv" ? Math.max(1.6, innerHeight / 30 / 16) : s.text === "large" ? 1.25 : 1;
+    document.documentElement.style.setProperty("--ta-dz", dz.toFixed(2));
+    // The wide cards (places, versus, report card) are about 880px across: zoom them only as far as fits.
+    document.documentElement.style.setProperty("--ta-wide", Math.max(1, Math.min(dz, (innerWidth * 0.9) / 880)).toFixed(2));
+    game.top = 54 * dz;
+    fit();
+  }
+  try { // before the shared Settings, Throwback Attack had its own mute; carry it over once
+    const shared = JSON.parse(localStorage.getItem("ml.settings") || "{}") || {};
+    if (!("sound" in shared) && save.muted) MLI.settings.set({ sound: false });
+  } catch (e) { /* storage off */ }
+  MLI.settings.onChange(applySettings);
+  addEventListener("resize", () => applySettings(MLI.settings.get()));
+
+  // How to play names the buttons of the controller in use.
+  function padKeys() {
+    const b = (a) => `<b>${input.label(a, undefined, "pad")}</b>`;
+    $("pad-keys").innerHTML = `<b>D-pad</b> or <b>left stick</b>: up and down for angle, left and right for power. ` +
+      `${b("confirm")} throw, ${b("prev")} / ${b("next")} weapon, ${b("weapons")} weapon menu, hold ${b("fine")} for tiny steps, ${b("pause")} pause.`;
+  }
+
+  let lastMenu = null;
+  function syncMenu() {
+    const m = topDialog() || (screen === "fight" ? null : $(`s-${screen}`));
+    if (m !== lastMenu) input.menu(m);
+    lastMenu = m;
+    return m;
+  }
+  const PAD_ACTS = ["up", "down", "left", "right", "confirm", "prev", "next", "weapons", "fine"];
+  function releasePad() {
+    for (const a of ["angleUp", "angleDown", "powerUp", "powerDown"]) game.hold(`p_${a}`, false);
+    game.padFine = false;
+  }
+  // Runs every frame.
+  function padFrame() {
+    requestAnimationFrame(padFrame);
+    input.update();
+    const wasMenu = lastMenu, m = syncMenu();
+    document.documentElement.classList.toggle("ml-pad", input.device() === "pad");
+    if (MLI.tvHint()) { $("tv-tip").hidden = false; setTimeout(() => ($("tv-tip").hidden = true), 9000); }
+    const pads = input.sources().filter((s) => s !== "kb");
+    const hit = (a, list = pads) => list.some((s) => input.pressed(a, s));
+    if (m === $("weapons") && hit("weapons")) { $("weapons").close(); return; }
+    if (hit("help") && !topDialog()) { // Select: how to play (in a fight that is the pause menu)
+      if (screen === "fight") pauseKey(); else if (screen === "title") menu("title"); else if (screen === "menu") $("menu-close").click();
+      return;
+    }
+    // Gameplay only when no menu is open now or was open last frame, so the press that closed a menu doesn't throw.
+    const f = game.me;
+    if (m || wasMenu || game.state !== "aiming" || game.paused || !f || f.cpu) { releasePad(); return; }
+    const p = game.cur;
+    const mine = mode === "two" ? pads.filter((s) => allowed(s, p)) : pads;
+    if (mode === "two") for (const s of mine) if (PAD_ACTS.some((a) => input.down(a, s))) claim(s, p);
+    const held = (a) => mine.some((s) => input.down(a, s));
+    game.hold("p_angleUp", held("up"));
+    game.hold("p_angleDown", held("down"));
+    game.hold("p_powerUp", held("right"));
+    game.hold("p_powerDown", held("left"));
+    game.padFine = held("fine");
+    if (hit("prev", mine)) game.cycle(-1);
+    if (hit("next", mine)) game.cycle(1);
+    if (hit("weapons", mine)) { releasePad(); weapons(); }
+    else if (hit("confirm", mine)) game.fire();
+  }
+  requestAnimationFrame(padFrame);
+
   game.hud = document.querySelector(".hud-bottom");
-  fit(); // first, so the ground is painted at the right detail
+  applySettings(MLI.settings.get()); // also fits the canvas first, so the ground is painted at the right detail
   show("title");
   const opening = save.run ? save.run.arenas[save.run.n] : T.pickOf(PLACES);
   T.ready = Promise.all([T.needArena(opening), T.need("things", "fire")]).then(() => { if (!game.arena) game.setArena(opening); fit(); });

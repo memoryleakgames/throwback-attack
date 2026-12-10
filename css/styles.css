@@ -259,3 +259,31 @@ h2 { font-size: 26px; }
   #s-menu .btn { min-height: 36px; padding: 3px 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .bar i, .hud-bottom { transition: none; } }
+
+/* Controllers, Settings and TV (studio standard, Dec 2026) */
+.pad-only { display: none; }
+html.ml-pad .pad-only { display: block; }
+html.ml-pad .keys-only, html.ml-pad .touch-only, html.ml-pad kbd { display: none; }
+#settings { width: min(640px, calc((100vw - 24px) / var(--ta-dz, 1))); }
+#settings .note { margin-top: 12px; font-size: 14px; }
+#settings .ml-settings legend { font-weight: 700; }
+.tv-tip { position: fixed; left: 50%; bottom: max(16px, var(--ml-safe, 0px)); transform: translateX(-50%); padding: 10px 16px; background: var(--sunny); border: 3px solid #000; box-shadow: var(--sh); font-weight: 600; zoom: var(--ta-dz, 1); z-index: 6; }
+/* Large and TV text: the frame is zoomed (--ta-dz, set in main.js); lengths in vw/dvh are divided back. */
+.hud-top, .hud-bottom, .screen > *, dialog { zoom: var(--ta-dz, 1); }
+html.ml-text-large, html.ml-tv {
+  --l: calc(max(10px, var(--ml-safe), env(safe-area-inset-left)) / var(--ta-dz, 1));
+  --r: calc(max(14px, var(--ml-safe), env(safe-area-inset-right)) / var(--ta-dz, 1));
+  --t: calc(max(8px, var(--ml-safe)) / var(--ta-dz, 1));
+  --b: calc(max(8px, var(--ml-safe)) / var(--ta-dz, 1));
+}
+html.ml-text-large .player, html.ml-tv .player { width: min(420px, calc(31vw / var(--ta-dz, 1))); }
+html.ml-text-large .hud-bottom, html.ml-tv .hud-bottom { max-width: calc((100vw - 16px) / var(--ta-dz, 1)); }
+html.ml-text-large dialog, html.ml-tv dialog { width: min(900px, calc((100vw - 24px) / var(--ta-dz, 1))); max-height: calc((100dvh - 12px) / var(--ta-dz, 1)); }
+html.ml-text-large #report, html.ml-tv #report { width: min(640px, calc((100dvh - 40px) / var(--ta-dz, 1)), calc((100vw - 290px) / var(--ta-dz, 1))); }
+html.ml-tv .screen { padding: var(--ml-safe); }
+html.ml-text-large #s-pick, html.ml-tv #s-pick {
+  --box: min(600px, calc((100dvh - 60px) / var(--ta-dz, 1)), calc(38vw / var(--ta-dz, 1)));
+  --m: min(96px, calc((100vw / var(--ta-dz, 1) - var(--box) * .67 - 420px) / 6));
+}
+#s-setup > *, #s-vs > *, #s-report > * { zoom: var(--ta-wide, 1); }
+#s-title .pair { flex-wrap: wrap; }

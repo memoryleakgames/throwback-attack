@@ -27,6 +27,7 @@
     ArrowRight: "angleUp", ArrowUp: "angleUp", ArrowLeft: "angleDown", ArrowDown: "angleDown",
     NumpadAdd: "powerUp", Equal: "powerUp", NumpadSubtract: "powerDown", Minus: "powerDown",
     t_angleUp: "angleUp", t_angleDown: "angleDown", t_powerUp: "powerUp", t_powerDown: "powerDown", // on-screen buttons
+    p_angleUp: "angleUp", p_angleDown: "angleDown", p_powerUp: "powerUp", p_powerDown: "powerDown", // controllers
   };
 
   class Game {
@@ -38,6 +39,7 @@
       this.state = "idle"; // idle | aiming | thinking | flying | settling | over
       this.held = new Map();
       this.fine = false;
+      this.padFine = false; // a controller's fine-steps trigger
       this.assist = 1;
       this.paused = false;
       this.calm = false; // no shake, flash or slow motion (a menu switch; starts as the device asks)
@@ -496,6 +498,7 @@
       f.moodT = 1.3;
       this.note(f.x + rand(-8, 8), f.y - TALL - 26, `-${n}`, "#ff5a3c", true);
       sound.hurt();
+      if (this.hooks.hurt) this.hooks.hurt(f, n);
       if (by && first) { if (by === f) f.stats.self++; else by.stats.hits++; }
       if (fromX !== undefined) { // a shove, so nobody can camp on one spot
         f.vx += (f.x >= fromX ? 1 : -1) * Math.min(n, 30) * 5;
@@ -632,7 +635,8 @@
         if (this.state === "aiming") {
           for (const [code, t] of this.held) {
             this.held.set(code, t + dt);
-            const rate = KEYS[code].startsWith("angle") ? (this.fine ? 10 : 45) : this.fine ? 8 : 40;
+            const fine = this.fine || this.padFine;
+            const rate = KEYS[code].startsWith("angle") ? (fine ? 10 : 45) : fine ? 8 : 40;
             if (t > 0.22) this.nudge(KEYS[code], rate * dt);
           }
         }

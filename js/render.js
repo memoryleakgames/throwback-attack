@@ -14,7 +14,8 @@
       this.canvas.width = Math.round(w * d);
       this.canvas.height = Math.round(h * d);
       this.d = d;
-      this.css = Math.min(w / W, (h - 54) / 616); // css px per world px; heads stay clear of the life cards
+      this.css = Math.min(w / W, (h - (this.top || 54)) / 616); // css px per world px; heads stay clear of the life cards
+      // (this.top grows with the Large and TV text sizes, which make the life cards taller)
       this.detail = touch ? 1 : 1.5;
       this.poster = null;
       if (this.ground) this.render();
