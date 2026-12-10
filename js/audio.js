@@ -5,7 +5,7 @@
   const VOL = 0.45;
 
   const S = (T.sound = {
-    ctx: null, out: null, muted: false,
+    ctx: null, out: null, muted: false, vol: 1, // vol: 0-1, from the studio's shared Settings
 
     // Call from every tap or key press. iPhone needs the context made and resumed inside the tap, a silent blip to
     // wake the speaker, and can suspend again later. (Same approach as Block Lobbers.)
@@ -16,7 +16,7 @@
         try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) { /* older browsers */ }
         S.ctx = new AC();
         S.out = S.ctx.createGain();
-        S.out.gain.value = S.muted ? 0 : VOL;
+        S.out.gain.value = S.muted ? 0 : VOL * S.vol;
         S.out.connect(S.ctx.destination);
         const n = S.ctx.sampleRate * 2;
         S.noise = S.ctx.createBuffer(1, n, S.ctx.sampleRate);
@@ -33,8 +33,9 @@
     },
     mute(m) {
       S.muted = m;
-      if (S.out) S.out.gain.setTargetAtTime(m ? 0 : VOL, S.ctx.currentTime, 0.01);
+      if (S.out) S.out.gain.setTargetAtTime(m ? 0 : VOL * S.vol, S.ctx.currentTime, 0.01);
     },
+    volume(v) { S.vol = Math.max(0, Math.min(1, v)); S.mute(S.muted); },
 
     tone(f0, f1, dur, vol = 0.3, type = "triangle", at = 0) {
       if (!S.ctx || S.ctx.state !== "running" || S.muted) return;

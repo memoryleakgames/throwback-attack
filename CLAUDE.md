@@ -37,3 +37,11 @@ Blender 4.5, run as `blender -b --factory-startup --python tools/blender/<file>.
 - The camera slides up (`rise` in `js/fx.js`) when someone in a deep hole would be behind the controls.
 - Add `?fps` to the address to see speed, canvas width and whether "lite" mode kicked in.
 - `TA.game.step(1/120)` then `TA.game.render()` runs a fight by hand. `TA.ready` resolves when the art has loaded.
+- Controllers, Settings and TV (studio standard, Dec 2026): `js/input.js` is a copy of the studio helper (master
+  `site/brand/input.js`; never load it from /brand/). Controller: D-pad/left stick up-down = angle, left-right = power,
+  bottom button = throw, bumpers = weapon, top button = weapon menu, left trigger = tiny steps, Start = pause,
+  Select = how to play. Esc/Back in menus presses the `[data-ml-back]` button; Esc/P/Start in a fight pauses.
+  In 2-player mode a device belongs to the player who first uses it on their turn (`allowed`/`claim` in main.js).
+  Sound, volume, text size, motion, screen shake, swap and rumble are the shared settings (`ml.settings`); the
+  game's own "Big shakes" switch stays, and either one off means calm. Large/TV text zooms the frame (`--ta-dz`,
+  wide cards `--ta-wide`) and `game.top` keeps heads clear of the bigger life cards.

@@ -30,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=30">
+  <link rel="stylesheet" href="css/styles.css?v=31">
 </head>
 <body class="on-menu on-title">
   <canvas id="game" role="img" aria-label="Throwback Attack: two action figures on breakable ground in front of a poster"></canvas>
@@ -60,7 +60,7 @@
   <p id="unpack">Unpacking…</p>
 
   <dialog id="weapons" aria-labelledby="weapons-t">
-    <div class="dh"><h2 id="weapons-t">Choose a weapon</h2><p class="facts key"><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0l1.7 4.4L14 2.3l-2.1 4.2L16 8l-4.1 1.5L14 13.7l-4.3-2.1L8 16l-1.7-4.4L2 13.7l2.1-4.2L0 8l4.1-1.5L2 2.3l4.3 2.1z"/></svg>Most damage</span><span class="w1"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="gust" d="M0 5.5h9a2.2 2.2 0 1 0-2.2-2.5M0 9h13a2.2 2.2 0 1 1-2.2 2.5M0 12.5h6.5"/></svg>Moved by wind</span></p><button type="button" id="weapons-x" aria-label="Close">✕</button></div>
+    <div class="dh"><h2 id="weapons-t">Choose a weapon</h2><p class="facts key"><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0l1.7 4.4L14 2.3l-2.1 4.2L16 8l-4.1 1.5L14 13.7l-4.3-2.1L8 16l-1.7-4.4L2 13.7l2.1-4.2L0 8l4.1-1.5L2 2.3l4.3 2.1z"/></svg>Most damage</span><span class="w1"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="gust" d="M0 5.5h9a2.2 2.2 0 1 0-2.2-2.5M0 9h13a2.2 2.2 0 1 1-2.2 2.5M0 12.5h6.5"/></svg>Moved by wind</span></p><button type="button" id="weapons-x" aria-label="Close" data-ml-back>✕</button></div>
     <div id="wgrid"></div>
   </dialog>
 
@@ -76,7 +76,7 @@
         <button type="button" class="btn primary" id="go-run">Play</button>
         <button type="button" class="btn" id="go-quick">Quick match</button>
         <button type="button" class="btn" id="go-two">2 players</button>
-        <div class="pair"><button type="button" class="btn small" id="go-new" hidden>New run</button><button type="button" class="btn small" id="go-help">How to play</button></div>
+        <div class="pair"><button type="button" class="btn small" id="go-new" hidden>New run</button><button type="button" class="btn small" id="go-help">How to play</button><button type="button" class="btn small" data-settings>Settings</button></div>
       </div>
     </div>
   </section>
@@ -91,7 +91,7 @@
         <p id="pick-b"></p>
         <ul id="pick-w" aria-label="Comes with"></ul>
         <button type="button" class="btn primary" id="pick-go"></button>
-        <div class="pair"><button type="button" class="btn small" id="pick-any">Random</button><button type="button" class="btn small" id="pick-back">Back</button></div>
+        <div class="pair"><button type="button" class="btn small" id="pick-any">Random</button><button type="button" class="btn small" id="pick-back" data-ml-back>Back</button></div>
       </div>
     </div>
   </section>
@@ -103,7 +103,7 @@
         <h2>Pick a place</h2>
         <div id="lv"><div id="levels" role="group" aria-label="Difficulty"></div><p id="level-tip"></p></div>
         <button type="button" class="btn primary" id="setup-go">Fight</button>
-        <button type="button" class="btn small" id="setup-back">Back</button>
+        <button type="button" class="btn small" id="setup-back" data-ml-back>Back</button>
       </div>
     </div>
   </section>
@@ -116,7 +116,7 @@
         <h2 id="vs-t"></h2>
         <p id="vs-bio"></p>
         <p><b id="vs-place"></b><br><span id="vs-joke"></span></p>
-        <div class="pair"><button type="button" class="btn primary" id="vs-go">Fight</button><button type="button" class="btn small" id="vs-quit">Menu</button></div>
+        <div class="pair"><button type="button" class="btn primary" id="vs-go">Fight</button><button type="button" class="btn small" id="vs-quit" data-ml-back>Menu</button></div>
       </div>
       <div class="stand foe" id="vs-foe"></div>
     </div>
@@ -125,7 +125,7 @@
   <section class="screen low" id="s-over" hidden>
     <div class="card split">
       <div><h2 id="over-t"></h2><p id="over-l"></p></div>
-      <div class="btns"><button type="button" class="btn primary" id="again"></button><button type="button" class="btn small" id="over-quit"></button></div>
+      <div class="btns"><button type="button" class="btn primary" id="again"></button><button type="button" class="btn small" id="over-quit" data-ml-back></button></div>
     </div>
   </section>
 
@@ -137,7 +137,7 @@
         <p id="report-l"></p>
         <button type="button" class="btn primary" id="share">Share</button>
         <button type="button" class="btn small" id="save-pic" hidden>Save picture</button>
-        <div class="pair"><button type="button" class="btn small" id="report-new">New run</button><button type="button" class="btn small" id="report-quit">Menu</button></div>
+        <div class="pair"><button type="button" class="btn small" id="report-new">New run</button><button type="button" class="btn small" id="report-quit" data-ml-back>Menu</button></div>
         <p id="share-s" role="status"></p>
       </div>
     </div>
@@ -149,32 +149,41 @@
         <h2 id="menu-t"></h2>
         <p>Take turns. 100 life each. Pet rocks never run out, and wind can't move them. Once a fight, your green item heals 50. Dig out what holds something up and it comes down.</p>
         <p class="touch-only">Use the buttons, or drag back anywhere like a slingshot, then tap Throw.</p>
-        <p class="keys-only"><b>← →</b> angle, <b>+ −</b> power, <b>W</b> weapons, <b>Tab</b> next weapon, <b>Space</b> throw, <b>Shift</b> for tiny steps. Or drag back with the mouse.</p>
+        <p class="keys-only"><b>← →</b> angle, <b>+ −</b> power, <b>W</b> weapons, <b>Tab</b> next weapon, <b>Space</b> throw, <b>Shift</b> for tiny steps, <b>Esc</b> pause. Or drag back with the mouse.</p>
+        <p class="pad-only" id="pad-keys"></p>
         <p>Aim line <span id="assist" class="seg" role="group" aria-label="Aim line"></span> &nbsp;Big shakes <span id="shake" class="seg" role="group" aria-label="Big shakes"></span></p>
       </div>
       <div class="btns">
-        <button type="button" class="btn primary" id="menu-close"></button>
+        <button type="button" class="btn primary" id="menu-close" data-ml-back></button>
         <button type="button" class="btn" id="mute" aria-pressed="false"></button>
+        <button type="button" class="btn" data-settings>Settings</button>
         <button type="button" class="btn" id="full" hidden>Full screen</button>
         <button type="button" class="btn" id="menu-quit">Main menu</button>
       </div>
     </div>
   </section>
+  <dialog id="settings" aria-labelledby="settings-t">
+    <div class="dh"><h2 id="settings-t">Settings</h2><button type="button" id="settings-x" aria-label="Close" data-ml-back>✕</button></div>
+    <div id="settings-panel"></div>
+    <p class="note">These settings are shared by every MemoryLeak game in this browser.</p>
+  </dialog>
+  <p class="tv-tip" id="tv-tip" role="status" hidden>Playing on a TV? Pick <b>TV</b> text size in Settings.</p>
   <div id="turn-phone"><div class="card"><h2>Turn your phone sideways</h2><p>These playsets are wider than that.</p></div></div>
 
-  <script>window.TA = { V: 30 };</script>
-  <script src="js/arenas.js?v=30"></script>
-  <script src="js/writing.js?v=30"></script>
-  <script src="js/audio.js?v=30"></script>
-  <script src="js/toys.js?v=30"></script>
-  <script src="js/props.js?v=30"></script>
-  <script src="js/land.js?v=30"></script>
-  <script src="js/terrain.js?v=30"></script>
-  <script src="js/game.js?v=30"></script>
-  <script src="js/fx.js?v=30"></script>
-  <script src="js/render.js?v=30"></script>
-  <script src="js/card.js?v=30"></script>
-  <script src="js/main.js?v=30"></script>
+  <script>window.TA = { V: 31 };</script>
+  <script src="js/arenas.js?v=31"></script>
+  <script src="js/writing.js?v=31"></script>
+  <script src="js/audio.js?v=31"></script>
+  <script src="js/toys.js?v=31"></script>
+  <script src="js/props.js?v=31"></script>
+  <script src="js/land.js?v=31"></script>
+  <script src="js/terrain.js?v=31"></script>
+  <script src="js/game.js?v=31"></script>
+  <script src="js/fx.js?v=31"></script>
+  <script src="js/render.js?v=31"></script>
+  <script src="js/card.js?v=31"></script>
+  <script src="js/input.js?v=31"></script>
+  <script src="js/main.js?v=31"></script>
   <script src="https://memoryleakgames.com/brand/arcade-bar.js" data-mode="corner" data-corner="top-left" defer></script>
   <script src="https://memoryleakgames.com/brand/home-screen-tip.js" defer></script>
   <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4a791e67596e4e0abd8a92e2fd5c1e85"}'></script>
