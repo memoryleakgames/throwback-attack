@@ -1,6 +1,6 @@
 """Render Throwback Attack's pictures with headless Edge (Windows):
   images/social-card.png (1200x630 link preview) and images/home-card.png (1200x675, home page card)
-  from social/card.html, and icons/icon-512|192|180|32.png from tools/icon.html.
+  from social/card.html, images/social-card.jpg (the smaller copy link previews use; needs Pillow), and icons/icon-512|192|180|32.png from tools/icon.html.
 Run from anywhere: python tools/make_images.py
 """
 import subprocess, sys, tempfile, time
@@ -30,6 +30,9 @@ def main():
     if not EDGE.exists():
         sys.exit("Edge not found.")
     shot("social/card.html", "", ROOT / "images" / "social-card.png", 1200, 630)
+    from PIL import Image
+    Image.open(ROOT / "images" / "social-card.png").convert("RGB").save(
+        ROOT / "images" / "social-card.jpg", quality=86, optimize=True, progressive=True, subsampling=0)
     shot("social/card.html", "shot", ROOT / "images" / "home-card.png", 1200, 675)
     for s in (512, 192, 180, 32):
         shot("tools/icon.html", f"s={s}", ROOT / "icons" / f"icon-{s}.png", s, s)
